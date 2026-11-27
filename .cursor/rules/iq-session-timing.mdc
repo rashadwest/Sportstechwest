@@ -1,0 +1,45 @@
+---
+description: Activity IQ session timing — spoken scripts vs builder holds; iq-narration VO integrity
+globs: video-packages/rasun/**,scripts/rasun-video.py,scripts/stw-iq-dispatcher.py,docs/RASUN-VIDEO-MODULE.md
+alwaysApply: false
+---
+
+# Activity IQ session timing (stretch / bike / hike / walk / run / swim)
+
+## The split
+
+- **Script** = spoken words only. Blank line = next cue.
+- **Read** with about **5 seconds** between lines.
+- **Builder** (`rasun-video.py` `iq-session`) inserts the music holds so the file hits `duration_seconds` (usually 3600). Holds are computed at build time. They are never written in the script.
+
+## Do not put in scripts
+
+Do not write `[quiet N]`, `[ride N]`, `[walk N]`, `[hike N]`, or `[run N]`. Those tags were the old way. Legacy parsing remains only so an old file does not crash a build.
+
+## Do not write stage directions as spoken lines
+
+Lines like "Long quiet stretch block..." get voiced. Keep coaching cues. Drop builder notes from the spoken body.
+
+## iq-narration (real-voice hours)
+
+Rashad records ~8–10 min continuous VO. That narration must stay intact for the opening of the hour.
+
+### Preferred layout
+
+**Full VO first, then one trailing music practice bed to 60:00.** Natural silence splits are allowed only when silence-detect keeps enough of the take *and* between-speech beds stay short (≤120s). Otherwise collapse to full-VO-then-bed.
+
+### Hard bans
+
+- Do not ship an hour where fallback fixed-chunking (~28s slices) inserted multi-minute music beds mid-script. That was the RunningIQ Light Feet / Grateful Heart failure (voice ~30s, then dead until ~4–8 min).
+- Do not upload unlisted/public if narration QA fails (`assert_narration_ok` / `assert_narration_work_dir` in `rasun-video.py`, enforced again in `stw-iq-dispatcher.py`).
+- Do not treat “15 speech cuts, practice beds ~212s × N” as success for a continuous VO.
+
+### Agent checklist before upload
+
+1. Build with `rasun-video.py build --slug <slug> --force` after any VO or builder change.
+2. Confirm work dir has **1 speech segment** (or few natural ones), speech minutes ≈ source VO, voice continuous from t=0 through VO end.
+3. If the build or dispatcher narration QA fails: rebuild; do not upload.
+
+## mentalIQ
+
+mentalIQ stays on its own rule (mostly speech, 5 seconds between segments): `.cursor/rules/iq-training-mental-play.mdc`.

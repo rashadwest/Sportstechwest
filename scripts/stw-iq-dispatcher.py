@@ -183,14 +183,52 @@ def resolve_queue_job(job: Dict[str, Any], repo: Path, now: datetime, log_lines:
     metadata_path = Path(metadata_template.format(story=story))
     if not metadata_path.is_absolute():
         metadata_path = repo / metadata_path
+    # Package metadata (real-voice hours, rebuild hints).
+    pkg_data: Dict[str, Any] = {}
+    if record_tmpl:
+        _pkg = Path(record_tmpl.format(story=story))
+        if not _pkg.is_absolute():
+            _pkg = repo / _pkg
+        if _pkg.exists():
+            try:
+                pkg_data = json.loads(_pkg.read_text(encoding="utf-8")) or {}
+            except Exception:
+                pkg_data = {}
+
+    voiceover_rel = str(pkg_data.get("voiceover") or "").strip()
+    voiceover_path: Optional[Path] = None
+    if voiceover_rel:
+        for cand in (repo / voiceover_rel.lstrip("/"), story_dir / story / Path(voiceover_rel).name):
+            if cand.exists():
+                voiceover_path = cand
+                break
+
     build_cmd = job.get("build_if_missing")
-    if not mp4_path.exists() and build_cmd and dry_run:
-        log_lines.append(f"JOB {job.get('id')}: would build missing video with: {str(build_cmd).format(story=story)}")
-    elif not mp4_path.exists() and build_cmd:
-        # e.g. "scripts/rasun-video.py build --slug {story}"
+    need_build = bool(build_cmd) and (
+        not mp4_path.exists()
+        or (
+            voiceover_path is not None
+            and (
+                not mp4_path.exists()
+                or voiceover_path.stat().st_mtime > mp4_path.stat().st_mtime
+                or str(pkg_data.get("format") or "") == "iq-narration"
+            )
+        )
+    )
+    # For iq-narration, always rebuild when voiceover exists so stale RaSun hours are replaced.
+    if build_cmd and voiceover_path is not None and str(pkg_data.get("format") or "") == "iq-narration":
+        need_build = True
+
+    if need_build and build_cmd and dry_run:
+        log_lines.append(
+            f"JOB {job.get('id')}: would build/rebuild video with: {str(build_cmd).format(story=story)} --force"
+        )
+    elif need_build and build_cmd:
         parts = str(build_cmd).format(story=story).split()
         cmd = [sys.executable, str(repo / parts[0])] + parts[1:]
-        log_lines.append(f"JOB {job.get('id')}: building missing video: {' '.join(cmd)}")
+        if "--force" not in cmd:
+            cmd.append("--force")
+        log_lines.append(f"JOB {job.get('id')}: building video: {' '.join(cmd)}")
         proc = subprocess.run(cmd, cwd=str(repo), capture_output=True, text=True)
         if proc.returncode != 0:
             log_lines.append(f"JOB {job.get('id')}: build failed rc={proc.returncode}: {(proc.stderr or proc.stdout)[-800:]}")
@@ -225,6 +263,14 @@ def resolve_queue_job(job: Dict[str, Any], repo: Path, now: datetime, log_lines:
                 description = description.rstrip() + "\n" + chapters_body + "\n"
             log_lines.append(f"JOB {job.get('id')}: appended chapters from {chapters_path}")
 
+    # Real-voice packages must not get the AI / synthetic label.
+    synthetic = bool(job.get("contains_synthetic_media"))
+    fmt = str(pkg_data.get("format") or "")
+    if fmt == "iq-narration" or voiceover_path is not None:
+        if not bool(pkg_data.get("contains_synthetic_media")):
+            synthetic = False
+            log_lines.append(f"JOB {job.get('id')}: real-voice '{story}' → no --synthetic-media")
+
     return {
         "id": f"{job.get('id')}:{story}",
         "action": "youtube_upload",
@@ -236,7 +282,7 @@ def resolve_queue_job(job: Dict[str, Any], repo: Path, now: datetime, log_lines:
         "thumbnail": thumbnail or str(job.get("thumbnail") or ""),
         "story": story,
         "record_video_id_in": str(job.get("record_video_id_in") or ""),
-        "contains_synthetic_media": bool(job.get("contains_synthetic_media")),
+        "contains_synthetic_media": synthetic,
     }
 
 
@@ -297,6 +343,38 @@ def run_youtube_upload(job: Dict[str, Any], repo: Path, dry_run: bool, log_lines
 
     if job.get("contains_synthetic_media"):
         cmd.append("--synthetic-media")
+
+    # Fail-closed: never upload a shredded iq-narration hour (28s VO + multi-minute beds).
+    story = str(job.get("story") or "").strip()
+    if story:
+        narr_work = repo / "output" / "audio" / f"rasun-{story}-narration"
+        pkg_hint = repo / "video-packages" / "rasun" / story / "package.json"
+        is_narration = False
+        if pkg_hint.exists():
+            try:
+                is_narration = str(json.loads(pkg_hint.read_text(encoding="utf-8")).get("format") or "") == "iq-narration"
+            except Exception:
+                is_narration = narr_work.is_dir()
+        elif narr_work.is_dir():
+            is_narration = True
+        if is_narration:
+            try:
+                import importlib.util
+                spec = importlib.util.spec_from_file_location(
+                    "rasun_video", repo / "scripts" / "rasun-video.py"
+                )
+                if spec is None or spec.loader is None:
+                    raise RuntimeError("cannot load rasun-video.py")
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                mod.assert_narration_work_dir(narr_work)
+                log_lines.append(f"JOB {job.get('id')}: narration QA pass ({narr_work.name})")
+            except ValueError as e:
+                log_lines.append(f"JOB {job.get('id')}: narration QA FAIL — refusing upload: {e}")
+                return 1
+            except Exception as e:
+                log_lines.append(f"JOB {job.get('id')}: narration QA error — refusing upload: {e}")
+                return 1
 
     log_lines.append(f"RUN: {' '.join(cmd)}")
     if dry_run:

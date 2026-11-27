@@ -36,6 +36,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -439,11 +440,12 @@ def render_video(visual: Path, audio: Path, out: Path) -> int:
 
 # ---------------------------------------------------------------- IQ sessions (bikeIQ, walkingIQ style)
 #
-# package.json "format": "iq-session" switches build to this path. Same structure as the
-# walking/mentalIQ sessions: one spoken segment per paragraph, 5 seconds of quiet after each,
-# music bed at 35%, looped visual, fixed total length. A "[ride N]" line after a segment
-# replaces the 5-second gap with ~N seconds of music-only time; ride blocks are scaled so the
-# session lands exactly on the target length.
+# package.json "format": "iq-session" switches build to this path.
+# Scripts are spoken lines only. Read with about 5 seconds between lines.
+# The builder inserts music holds after every cue so the session lands on
+# duration_seconds. Do not put [quiet N] / [ride N] / [walk N] / [hike N] /
+# [run N] in new scripts. Legacy tags still parse (scaled) so old files do
+# not crash a build.
 
 DEFAULT_MUSIC = "output/music/background-manifestation-60min/track-a.mp3"
 SEGMENT_GAP = 5.0
@@ -452,9 +454,10 @@ SEGMENT_GAP = 5.0
 def parse_session(text: str) -> List[Tuple[str, Optional[float], Optional[str]]]:
     """Return [(segment_text, ride_seconds or None, chapter_title or None)].
 
-    None for ride means the standard 5-second gap.
+    None for ride means a builder-owned gap (even holds when no tags, else 5 s).
     A line starting with ``## `` starts a YouTube chapter at the next spoken segment
     (checked before ``#`` comments). Spoken text is unchanged.
+    Legacy ``[ride|walk|hike|run|quiet N]`` tags are still accepted.
     """
     segments: List[Tuple[str, Optional[float], Optional[str]]] = []
     pending_chapter: Optional[str] = None
@@ -563,16 +566,24 @@ def build_session(slug: str, force: bool, dry_run: bool) -> int:
             return rc
         regenerated.add(h)
         print(f"voiced unique line {len(regenerated)} (segment {i + 1}/{len(segments)})")
+    has_pause_tags = any(r is not None for _, r, _ in segments)
     if dry_run:
         # Still emit a provisional chapters.txt from markers + estimated gaps (no media durs).
         chapters_est: List[Tuple[float, str]] = []
         t_est = 0.0
+        n_seg = max(1, len(segments))
+        # Estimate ~8 s speech per cue; even holds when no tags.
+        even_gap_est = max(SEGMENT_GAP, (target - 8.0 * n_seg) / n_seg) if not has_pause_tags else None
         for i, (_, ride, chapter) in enumerate(segments):
             if chapter:
                 chapters_est.append((t_est, chapter))
             elif i == 0:
                 chapters_est.append((0.0, "Intro"))
-            t_est += 8.0 + (SEGMENT_GAP if ride is None else float(ride or 0))
+            if even_gap_est is not None:
+                gap_est = even_gap_est
+            else:
+                gap_est = SEGMENT_GAP if ride is None else float(ride or 0)
+            t_est += 8.0 + gap_est
         if chapters_est:
             write_chapters_file(d / "chapters.txt", chapters_est)
             print(f"wrote {rel(d / 'chapters.txt')} ({len(chapters_est)} chapters, estimated)")
@@ -586,14 +597,22 @@ def build_session(slug: str, force: bool, dry_run: bool) -> int:
         print("ffmpeg not installed", file=sys.stderr)
         return 1
 
-    # 2) Fit ride blocks to the target length.
+    # 2) Music holds after every cue. No pause tags → even split of leftover time
+    #    (5 s minimum). Legacy tags → keep 5 s on untagged cues and scale tagged holds.
     durs = [media_duration(f) for f in seg_files]
     speech = sum(durs)
-    fixed_gaps = sum(SEGMENT_GAP for _, r, _ in segments if r is None)
-    ride_base = sum(r for _, r, _ in segments if r is not None)
-    room = target - speech - fixed_gaps
-    scale = max(0.3, room / ride_base) if ride_base else 1.0
-    print(f"speech {speech / 60:.1f} min, gaps {fixed_gaps:.0f}s, ride blocks {ride_base:.0f}s × {scale:.2f}")
+    n_seg = max(1, len(segments))
+    if not has_pause_tags:
+        even_gap = max(SEGMENT_GAP, (target - speech) / n_seg)
+        scale = 1.0
+        print(f"speech {speech / 60:.1f} min, even holds {even_gap:.1f}s × {n_seg}")
+    else:
+        even_gap = None
+        fixed_gaps = sum(SEGMENT_GAP for _, r, _ in segments if r is None)
+        ride_base = sum(r for _, r, _ in segments if r is not None)
+        room = target - speech - fixed_gaps
+        scale = max(0.3, room / ride_base) if ride_base else 1.0
+        print(f"speech {speech / 60:.1f} min, gaps {fixed_gaps:.0f}s, ride blocks {ride_base:.0f}s × {scale:.2f}")
 
     # 3) Voice timeline: segment, gap, segment, gap ... as one WAV padded/trimmed to target.
     #    Also record YouTube chapter start times from ## markers.
@@ -612,7 +631,10 @@ def build_session(slug: str, force: bool, dry_run: bool) -> int:
         wav = work / (f.stem + ".wav")
         if not wav.exists() or wav.stat().st_mtime < f.stat().st_mtime:
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(f), "-ar", "44100", "-ac", "2", str(wav)], check=True)
-        gap_s = SEGMENT_GAP if ride is None else ride * scale
+        if even_gap is not None:
+            gap_s = even_gap
+        else:
+            gap_s = SEGMENT_GAP if ride is None else ride * scale
         gap_ms = int(round(gap_s * 1000))
         if gap_ms not in silence_cache:
             sil = work / f"silence-{gap_ms}.wav"
@@ -672,16 +694,315 @@ def build_session(slug: str, force: bool, dry_run: bool) -> int:
     return 0
 
 
+def resolve_voiceover(slug: str, pkg: Dict) -> Optional[Path]:
+    """External real-voice file for format iq-narration (repo-relative or under package dir)."""
+    raw = (pkg.get("voiceover") or "").strip()
+    if not raw:
+        return None
+    candidates = [REPO / raw.lstrip("/"), PKG_ROOT / slug / Path(raw).name, Path(raw)]
+    for p in candidates:
+        if p.exists():
+            return p
+    return None
+
+
+def _parse_silence_intervals(ffmpeg_stderr: str) -> List[Tuple[float, float]]:
+    """Return [(silence_start, silence_end), ...] from silencedetect log lines."""
+    starts: List[float] = []
+    ends: List[float] = []
+    for line in ffmpeg_stderr.splitlines():
+        m = re.search(r"silence_start:\s*([0-9.]+)", line)
+        if m:
+            starts.append(float(m.group(1)))
+            continue
+        m = re.search(r"silence_end:\s*([0-9.]+)", line)
+        if m:
+            ends.append(float(m.group(1)))
+    out: List[Tuple[float, float]] = []
+    for i, s in enumerate(starts):
+        e = ends[i] if i < len(ends) else None
+        if e is not None and e > s:
+            out.append((s, e))
+    return out
+
+
+# Max music-only gap allowed *between* speech islands (trailing bed after last may be longer).
+NARRATION_MAX_BETWEEN_GAP_SEC = 120.0
+
+
+def speech_intervals_from_voiceover(
+    voiceover: Path,
+    work: Path,
+    *,
+    min_silence: float = 0.55,
+    noise_db: float = -32.0,
+    min_speech: float = 0.35,
+) -> List[Tuple[float, float]]:
+    """Detect spoken intervals; fall back to the whole take as one island (never 28s shredding)."""
+    full = work / "full.wav"
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-i", str(voiceover),
+         "-ar", "44100", "-ac", "2", str(full)],
+        check=True,
+    )
+    total = media_duration(full)
+    det = subprocess.run(
+        ["ffmpeg", "-i", str(full),
+         "-af", f"silencedetect=noise={noise_db}dB:d={min_silence}",
+         "-f", "null", "-"],
+        capture_output=True, text=True,
+    )
+    silences = _parse_silence_intervals((det.stderr or "") + (det.stdout or ""))
+    speech: List[Tuple[float, float]] = []
+    cursor = 0.0
+    for s0, s1 in silences:
+        if s0 - cursor >= min_speech:
+            speech.append((cursor, s0))
+        cursor = s1
+    if total - cursor >= min_speech:
+        speech.append((cursor, total))
+    kept = sum(b - a for a, b in speech)
+    # Quiet / continuous takes: keep the entire VO intact. Do NOT slice into fixed chunks —
+    # that inserted multi-minute music beds mid-script (RunningIQ Light Feet failure).
+    if len(speech) < 4 or kept < max(60.0, 0.55 * total):
+        print(f"  silence-detect fallback → full VO as one block ({total / 60:.1f} min)")
+        return [(0.0, total)]
+    return speech or [(0.0, total)]
+
+
+def assert_narration_ok(
+    seg_durs: List[float],
+    gap_each: float,
+    *,
+    max_between_gap: float = NARRATION_MAX_BETWEEN_GAP_SEC,
+) -> None:
+    """Raise ValueError if the timeline would shred continuous VO with long mid-script beds."""
+    if len(seg_durs) >= 3:
+        rounded = [round(d, 0) for d in seg_durs]
+        # Fixed-chunk shredding: many segments near the same short length (legacy 28s bug).
+        counts = Counter(rounded)
+        mode_len, mode_n = counts.most_common(1)[0]
+        if mode_n >= 3 and 20 <= mode_len <= 35:
+            raise ValueError(
+                f"narration QA fail: fixed-chunk shredding detected "
+                f"({mode_n} segs ≈ {mode_len:.0f}s). Use full-VO-then-bed layout."
+            )
+    # Between-segment beds (not the trailing cool-down after the last speech island).
+    if len(seg_durs) > 1 and gap_each > max_between_gap:
+        raise ValueError(
+            f"narration QA fail: between-speech music gap {gap_each:.1f}s > {max_between_gap:.0f}s. "
+            f"Collapse to full-VO-then-bed."
+        )
+
+
+def assert_narration_work_dir(work: Path, *, max_between_gap: float = NARRATION_MAX_BETWEEN_GAP_SEC) -> None:
+    """Fail-closed check against an existing narration work dir (upload gate)."""
+    seg_dir = work / "segments"
+    if not seg_dir.is_dir():
+        raise ValueError(f"narration QA fail: missing segments dir {seg_dir}")
+    segs = sorted(seg_dir.glob("seg-*.wav"))
+    if not segs:
+        raise ValueError(f"narration QA fail: no speech segments in {seg_dir}")
+    durs = [media_duration(s) for s in segs]
+    # Infer gap from silence-*.wav if present; else from list.txt pattern.
+    silences = sorted(work.glob("silence-*.wav"))
+    if silences:
+        gap = media_duration(silences[0])
+    else:
+        # Single-segment full-VO layout may pad without a named silence file in older builds.
+        gap = 0.0 if len(durs) == 1 else max_between_gap + 1.0
+    assert_narration_ok(durs, gap, max_between_gap=max_between_gap)
+
+
+def extract_speech_wavs(
+    full_wav: Path,
+    intervals: List[Tuple[float, float]],
+    work: Path,
+) -> List[Path]:
+    seg_dir = work / "segments"
+    if seg_dir.exists():
+        shutil.rmtree(seg_dir)
+    seg_dir.mkdir(parents=True, exist_ok=True)
+    out: List[Path] = []
+    for i, (a, b) in enumerate(intervals):
+        dest = seg_dir / f"seg-{i:03d}.wav"
+        dur = max(0.05, b - a)
+        subprocess.run(
+            ["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{a:.3f}", "-i", str(full_wav),
+             "-t", f"{dur:.3f}", "-ar", "44100", "-ac", "2", str(dest)],
+            check=True,
+        )
+        out.append(dest)
+    return out
+
+
+def build_narration(slug: str, force: bool, dry_run: bool) -> int:
+    """Real-voice IQ hour: keep VO intact, then music practice bed to duration_seconds (default 3600)."""
+    pkg = load_pkg(slug)
+    voiceover = resolve_voiceover(slug, pkg)
+    if voiceover is None:
+        print(f"{slug}: missing voiceover (set package.json \"voiceover\" path)", file=sys.stderr)
+        return 1
+
+    target = float(pkg.get("duration_seconds") or 3600)
+    if target <= 0:
+        target = 3600.0
+    mp4 = video_path(slug)
+
+    if dry_run:
+        print(f"would expand {rel(voiceover)} → {target / 60:.0f} min session → {rel(mp4)}")
+        return 0
+
+    if mp4.exists() and not force and mp4.stat().st_mtime > voiceover.stat().st_mtime:
+        # Still rebuild if an old RaSun hour is sitting there but duration target changed.
+        try:
+            if abs(media_duration(mp4) - target) < 2.0:
+                print(f"{slug}: ready → {rel(mp4)}")
+                return 0
+        except Exception:
+            pass
+    if shutil.which("ffmpeg") is None:
+        print("ffmpeg not installed", file=sys.stderr)
+        return 1
+
+    work = AUDIO_DIR / f"rasun-{slug}-narration"
+    if force and work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True, exist_ok=True)
+
+    intervals = speech_intervals_from_voiceover(voiceover, work)
+    full_wav = work / "full.wav"
+    total_vo = media_duration(full_wav)
+    speech_est = sum(b - a for a, b in intervals)
+    n_gaps = max(1, len(intervals))
+    room = max(30.0, target - speech_est)
+    gap_each = room / n_gaps
+    # If natural pauses would insert long mid-script beds, collapse to full-VO-then-bed.
+    if len(intervals) > 1 and gap_each > NARRATION_MAX_BETWEEN_GAP_SEC:
+        print(
+            f"  natural pauses would need {gap_each:.1f}s between-speech beds; "
+            f"collapsing to full-VO-then-bed"
+        )
+        intervals = [(0.0, total_vo)]
+        speech_est = total_vo
+        n_gaps = 1
+        room = max(30.0, target - speech_est)
+        gap_each = room / n_gaps
+
+    seg_files = extract_speech_wavs(full_wav, intervals, work)
+    durs = [media_duration(f) for f in seg_files]
+    speech = sum(durs)
+    n_gaps = max(1, len(seg_files))
+    room = max(30.0, target - speech)
+    gap_each = room / n_gaps
+    layout = "full-vo-then-bed" if len(seg_files) == 1 else "natural-pauses"
+    try:
+        assert_narration_ok(durs, gap_each)
+    except ValueError as e:
+        print(f"{slug}: {e}", file=sys.stderr)
+        return 1
+    print(
+        f"{slug}: layout={layout}, {len(seg_files)} speech cut(s), speech {speech / 60:.1f} min, "
+        f"practice beds {gap_each:.1f}s × {n_gaps} → {target / 60:.0f} min"
+    )
+
+    # Voice timeline: segment + silence gap (music fills gaps via amix).
+    # Single island → one trailing bed for the rest of the hour.
+    concat_list = work / "list.txt"
+    lines: List[str] = []
+    silence_cache: Dict[int, Path] = {}
+    for f, dur in zip(seg_files, durs):
+        lines.append(f"file '{f}'")
+        gap_ms = int(round(gap_each * 1000))
+        if gap_ms not in silence_cache:
+            sil = work / f"silence-{gap_ms}.wav"
+            subprocess.run(
+                ["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi",
+                 "-i", "anullsrc=r=44100:cl=stereo", "-t", f"{gap_ms / 1000:.3f}", str(sil)],
+                check=True,
+            )
+            silence_cache[gap_ms] = sil
+        lines.append(f"file '{silence_cache[gap_ms]}'")
+    concat_list.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    voice = work / "voice.wav"
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list),
+         "-af", f"apad=whole_dur={target}", "-t", str(target), str(voice)],
+        check=True,
+    )
+
+    music = REPO / (pkg.get("music") or DEFAULT_MUSIC)
+    mix = work / "mix.m4a"
+    # Practice beds dominate; keep bed audible under speech too.
+    bed_vol = float(pkg.get("music_volume") if pkg.get("music_volume") is not None else 0.28)
+    if music.exists():
+        fade_out_start = max(0.0, target - 8.0)
+        subprocess.run(
+            ["ffmpeg", "-loglevel", "error", "-y", "-i", str(voice), "-stream_loop", "-1", "-i", str(music),
+             "-filter_complex",
+             f"[1:a]volume={bed_vol},afade=t=in:d=3,afade=t=out:st={fade_out_start}:d=8[m];"
+             f"[0:a][m]amix=inputs=2:duration=first:dropout_transition=0,"
+             f"loudnorm=I=-16:TP=-1.5:LRA=11[a]",
+             "-map", "[a]", "-t", str(target), "-c:a", "aac", "-b:a", "192k", str(mix)],
+            check=True,
+        )
+    else:
+        print(f"WARNING: music not found at {rel(music)}; rendering voice only.", file=sys.stderr)
+        subprocess.run(
+            ["ffmpeg", "-loglevel", "error", "-y", "-i", str(voice),
+             "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+             "-t", str(target), "-c:a", "aac", "-b:a", "192k", str(mix)],
+            check=True,
+        )
+
+    visual = choose_visual(slug)
+    if visual is None:
+        print(f"{slug}: no visual found", file=sys.stderr)
+        return 1
+    tmp = mp4.with_name(mp4.stem + ".partial.mp4")
+    mp4.parent.mkdir(parents=True, exist_ok=True)
+    scale_vf = "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1"
+    if visual.suffix.lower() in (".mp4", ".mov"):
+        vin = ["-stream_loop", "-1", "-i", str(visual)]
+        venc = ["-vf", scale_vf + ",fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23"]
+    else:
+        vin = ["-loop", "1", "-framerate", "6", "-i", str(visual)]
+        venc = ["-vf", scale_vf, "-r", "6", "-c:v", "libx264", "-preset", "veryfast",
+                "-tune", "stillimage", "-crf", "22"]
+    cmd = (
+        ["ffmpeg", "-loglevel", "error", "-stats", "-y"] + vin + ["-i", str(mix),
+         "-map", "0:v:0", "-map", "1:a:0", "-t", str(target)] + venc +
+        ["-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(tmp)]
+    )
+    print("RUN:", " ".join(cmd))
+    rc = subprocess.run(cmd).returncode
+    if rc != 0:
+        tmp.unlink(missing_ok=True)
+        return rc
+    tmp.replace(mp4)
+    pkg["duration_seconds"] = 3600
+    save_pkg(slug, pkg)
+    print(f"{slug}: ready → {rel(mp4)} ({media_duration(mp4) / 60:.1f} min)")
+    return 0
+
+
 def build_one(slug: str, force: bool, dry_run: bool) -> int:
     d = PKG_ROOT / slug
     script = d / "script.txt"
+    pkg = load_pkg(slug)
+    fmt = pkg.get("format") or ""
+    if fmt == "iq-narration":
+        if not pkg.get("approved"):
+            print(f"{slug}: not approved (set \"approved\": true in package.json)", file=sys.stderr)
+            return 1
+        return build_narration(slug, force=force, dry_run=dry_run)
     if not script.exists():
         print(f"{slug}: missing {rel(script)}", file=sys.stderr)
         return 1
-    if not load_pkg(slug).get("approved"):
+    if not pkg.get("approved"):
         print(f"{slug}: not approved (set \"approved\": true in package.json)", file=sys.stderr)
         return 1
-    if load_pkg(slug).get("format") == "iq-session":
+    if fmt == "iq-session":
         return build_session(slug, force=force, dry_run=dry_run)
     mp3, mp4 = audio_path(slug), video_path(slug)
 
@@ -776,8 +1097,14 @@ def cmd_status(_: argparse.Namespace) -> int:
         if pkg.get("youtube_video_id"):
             flags.append(f"youtu.be/{pkg['youtube_video_id']}")
         sp = PKG_ROOT / s / "script.txt"
-        wc = word_count(spoken_text(sp.read_text(encoding="utf-8"))) if sp.exists() else 0
+        short = PKG_ROOT / s / "script-short.txt"
+        if pkg.get("format") == "iq-narration" and short.exists():
+            wc = word_count(short.read_text(encoding="utf-8"))
+        else:
+            wc = word_count(spoken_text(sp.read_text(encoding="utf-8"))) if sp.exists() else 0
         if pkg.get("format") == "iq-session" and any((AUDIO_DIR / f"rasun-{s}-segments").glob("*.mp3")):
+            flags[1] = "audio"
+        if pkg.get("format") == "iq-narration" and resolve_voiceover(s, pkg) is not None:
             flags[1] = "audio"
         print(f"{when:<20} {s:<50} {wc:>4}w  {' · '.join(flags)}")
     return 0
