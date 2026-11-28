@@ -447,6 +447,38 @@ def render_video(visual: Path, audio: Path, out: Path) -> int:
 
 DEFAULT_MUSIC = "output/music/background-manifestation-60min/track-a.mp3"
 SEGMENT_GAP = 5.0
+OWN_VOICE = "rashad"
+RECORDING_EXTS = (".wav", ".m4a", ".mp3", ".aac", ".flac", ".aif", ".aiff", ".caf")
+TRIM_SILENCE = (
+    "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+    "silenceremove=start_periods=1:start_threshold=-45dB,areverse"
+)
+
+
+def line_hash(text: str) -> str:
+    import hashlib
+
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
+
+
+def unique_lines(segments: List[Tuple[str, Optional[float], Optional[str]]]) -> List[Tuple[int, str, str]]:
+    """[(number, hash, text)] for each distinct spoken line, numbered in order of first use."""
+    seen: Dict[str, int] = {}
+    out: List[Tuple[int, str, str]] = []
+    for text, _, _ in segments:
+        h = line_hash(text)
+        if h not in seen:
+            seen[h] = len(out) + 1
+            out.append((seen[h], h, text))
+    return out
+
+
+def recording_for(pkg_dir: Path, number: int) -> Optional[Path]:
+    for ext in RECORDING_EXTS:
+        p = pkg_dir / "recordings" / f"{number:02d}{ext}"
+        if p.exists():
+            return p
+    return None
 
 
 def parse_session(text: str) -> List[Tuple[str, Optional[float], Optional[str]]]:
@@ -541,9 +573,41 @@ def build_session(slug: str, force: bool, dry_run: bool) -> int:
     mp4 = video_path(slug)
 
     # 1) Voice each unique line once (content-addressed). Identical cues reuse the same take.
+    #    "voice": "rashad" uses recordings/NN.* instead of ElevenLabs and never falls back to AI.
     seg_files: List[Path] = []
     regenerated: set[str] = set()
+    if pkg.get("voice") == OWN_VOICE:
+        missing: List[int] = []
+        numbers = {h: n for n, h, _ in unique_lines(segments)}
+        for text, _, _ in segments:
+            h = line_hash(text)
+            rec = recording_for(d, numbers[h])
+            out = seg_dir / f"{h}.rec.mp3"
+            seg_files.append(out)
+            if rec is None:
+                if numbers[h] not in missing:
+                    missing.append(numbers[h])
+                continue
+            if h in regenerated:
+                continue
+            regenerated.add(h)
+            if out.exists() and not force and out.stat().st_mtime >= rec.stat().st_mtime:
+                continue
+            if dry_run:
+                print(f"would use {rel(rec)} for line {numbers[h]}")
+                continue
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(rec), "-af", TRIM_SILENCE,
+                            "-ar", "44100", "-b:a", "192k", str(out)], check=True)
+        total = len(numbers)
+        print(f"{slug}: your voice, {total - len(missing)}/{total} lines recorded")
+        if missing:
+            print(f"Missing recordings: {', '.join(f'{n:02d}' for n in missing)} "
+                  f"(see {rel(d / 'recordings' / 'LINES.md')})", file=sys.stderr)
+            if not dry_run:
+                return 1
     for i, (text, _, _) in enumerate(segments):
+        if pkg.get("voice") == OWN_VOICE:
+            break
         h = hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
         out = seg_dir / f"{h}.mp3"
         seg_files.append(out)
@@ -737,6 +801,41 @@ def cmd_build(args: argparse.Namespace) -> int:
     return rc_all
 
 
+def cmd_lines(args: argparse.Namespace) -> int:
+    """Write the recording sheet for an IQ session and switch it to your own voice."""
+    d = PKG_ROOT / args.slug
+    if not (d / "package.json").exists():
+        print(f"No episode named {args.slug}", file=sys.stderr)
+        return 1
+    lines = unique_lines(parse_session((d / "script.txt").read_text(encoding="utf-8")))
+    rec_dir = d / "recordings"
+    rec_dir.mkdir(exist_ok=True)
+    out = [
+        f"# Recording sheet: {args.slug}",
+        "",
+        f"{len(lines)} lines. Record each one as its own file named by its number "
+        "(01.m4a, 02.m4a, ... or .wav/.mp3) and put the files in this folder.",
+        "Leave a breath of silence before and after; the build trims it. Lines used more than once "
+        "in the session are listed once.",
+        "",
+    ]
+    for n, _, text in lines:
+        have = recording_for(d, n)
+        out.append(f"## {n:02d}{'  (recorded)' if have else ''}")
+        out.append("")
+        out.append(text)
+        out.append("")
+    (rec_dir / "LINES.md").write_text("\n".join(out), encoding="utf-8")
+    pkg = load_pkg(args.slug)
+    if pkg.get("voice") != OWN_VOICE:
+        pkg["voice"] = OWN_VOICE
+        save_pkg(args.slug, pkg)
+        print(f"{args.slug}: switched to your voice (set \"voice\": \"rasun\" in package.json to go back)")
+    done = sum(1 for n, _, _ in lines if recording_for(d, n))
+    print(f"wrote {rel(rec_dir / 'LINES.md')}: {len(lines)} lines, {done} recorded")
+    return 0
+
+
 # ---------------------------------------------------------------- status
 
 def cmd_approve(args: argparse.Namespace) -> int:
@@ -773,6 +872,10 @@ def cmd_status(_: argparse.Namespace) -> int:
         flags.append("approved" if pkg.get("approved") else "NEEDS REVIEW")
         flags.append("audio" if audio_path(s).exists() else "no audio")
         flags.append("video" if video_path(s).exists() else "no video")
+        if pkg.get("voice") == OWN_VOICE and (PKG_ROOT / s / "script.txt").exists():
+            lines = unique_lines(parse_session((PKG_ROOT / s / "script.txt").read_text(encoding="utf-8")))
+            done = sum(1 for n, _, _ in lines if recording_for(PKG_ROOT / s, n))
+            flags.append(f"your voice {done}/{len(lines)}")
         if pkg.get("youtube_video_id"):
             flags.append(f"youtu.be/{pkg['youtube_video_id']}")
         sp = PKG_ROOT / s / "script.txt"
@@ -810,6 +913,10 @@ def main() -> None:
     p.add_argument("--force", action="store_true", help="Re-voice and re-render even if files exist")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_build)
+
+    p = sub.add_parser("lines", help="Write the recording sheet for a session and switch it to your own voice")
+    p.add_argument("slug")
+    p.set_defaults(fn=cmd_lines)
 
     p = sub.add_parser("approve", help="Approve episodes and schedule them")
     p.add_argument("slugs", nargs="+")

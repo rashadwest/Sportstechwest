@@ -251,8 +251,31 @@ def resolve_queue_job(job: Dict[str, Any], repo: Path, now: datetime, log_lines:
         "thumbnail": thumbnail or str(job.get("thumbnail") or ""),
         "story": story,
         "record_video_id_in": str(job.get("record_video_id_in") or ""),
-        "contains_synthetic_media": bool(job.get("contains_synthetic_media")),
+        "contains_synthetic_media": episode_synthetic_media(job, repo, story),
     }
+
+
+def episode_synthetic_media(job: Dict[str, Any], repo: Path, story: str) -> bool:
+    """AI disclosure for one queued episode.
+
+    An explicit "contains_synthetic_media" in the episode's package.json wins (set it to true
+    if the music or visuals are AI-generated). Otherwise an episode voiced by Rashad
+    ("voice": "rashad") is not synthetic, and anything else follows the job setting.
+    """
+    record_tmpl = str(job.get("record_video_id_in") or "")
+    if record_tmpl:
+        pkg_path = Path(record_tmpl.format(story=story))
+        if not pkg_path.is_absolute():
+            pkg_path = repo / pkg_path
+        try:
+            pkg = json.loads(pkg_path.read_text(encoding="utf-8")) or {}
+        except Exception:
+            pkg = {}
+        if "contains_synthetic_media" in pkg:
+            return bool(pkg["contains_synthetic_media"])
+        if pkg.get("voice") == "rashad":
+            return False
+    return bool(job.get("contains_synthetic_media"))
 
 
 def run_youtube_upload(job: Dict[str, Any], repo: Path, dry_run: bool, log_lines: List[str], now: datetime) -> int:

@@ -243,6 +243,13 @@ Silhouettes: `stretch`, `swimmer` in `add-iq-athlete-silhouette.py`. Queue rows 
 - **Done when:** a real run shows "Scheduled" with the right date in Studio for the next episode.
 - Review: `docs/YOUTUBE-BUILD-REVIEW-2026-11.md`.
 
+### C10. Rashad's own voice
+**Status (2026-11-28): DONE (code + local end-to-end test with stand-in recordings).** Rashad is now recording the narration himself to drop the AI label.
+- `rasun-video.py lines <slug>`: writes `recordings/LINES.md` (distinct lines, numbered) and sets `"voice": "rashad"` in `package.json`.
+- `build_session`: with `"voice": "rashad"`, uses `recordings/NN.{wav,m4a,mp3,...}` (silence-trimmed) and **refuses to build** if any line is missing. No AI fallback.
+- Dispatcher: per-episode AI flag. `package.json` `contains_synthetic_media` wins; else `"voice": "rashad"` means no disclosure; else the job setting.
+- Open: confirm the music bed is not AI-generated before relying on no label.
+
 **General rules for Cursor:** keep `[ride|walk|hike|run|quiet N]` and the 5 s gap behaviour; don't touch scripts' spoken text without Rashad; keep the approval gate; no em dashes; update this CCO in the same commit as any change.
 
 ---

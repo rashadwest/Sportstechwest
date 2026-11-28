@@ -94,6 +94,26 @@ Set `planned_date` in `package.json` to pin an episode to a date. Approving it p
 python3 scripts/rasun-video.py approve <slug>
 ```
 
+## Your own voice (no AI label)
+
+Any IQ session can use your recordings instead of RaSun:
+
+```bash
+python3 scripts/rasun-video.py lines walkingiq-5-4-3-2-1-reset-walk
+```
+
+This writes `video-packages/rasun/<slug>/recordings/LINES.md` (every distinct line, numbered; repeated cues are listed once) and switches the episode to `"voice": "rashad"`. Record each line as its own file named by its number (`01.m4a`, `02.m4a`, ... or `.wav`/`.mp3`) and drop them in that `recordings/` folder. Leading and trailing silence is trimmed for you. Then build as usual:
+
+```bash
+python3 scripts/rasun-video.py build --slug <slug> --force
+python3 scripts/rasun-video.py status        # shows "your voice 37/37"
+```
+
+- The build **never** fills a missing line with AI. It lists the missing numbers and stops, so a half-recorded session can't go out with mixed voices (mixed would still need the AI label).
+- Uploads of `"voice": "rashad"` episodes skip the AI disclosure. If the music or visuals are AI-generated, add `"contains_synthetic_media": true` to that episode's `package.json`; YouTube counts synthetic music too.
+- To go back to RaSun, set `"voice": "rasun"` in `package.json`.
+- If an episode was already uploaded with RaSun, delete that draft in Studio and clear `youtube_video_id` in `package.json` so the dispatcher uploads the new version on its date.
+
 ## Going public on schedule
 
 Episodes go up as private drafts so you can listen first. Once an episode has a video ID, the dispatcher will not touch it again, so schedule the publish:
