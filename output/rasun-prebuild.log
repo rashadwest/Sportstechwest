@@ -1,0 +1,122 @@
+=== 2026-11-19T03:00:47-0500 rasun-prebuild start ===
+RaSun voice: set ELEVENLABS_VOICE_ID_RASUN in .env (ElevenLabs → Voices → RaSun → ID).
+RaSun voice: set ELEVENLABS_VOICE_ID_RASUN in .env (ElevenLabs → Voices → RaSun → ID).
+=== 2026-11-20T02:13:05-0500 rasun-prebuild start ===
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/4002f0a50d.mp3 (67334 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/06d1eac5d8.mp3 (88650 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/9740a3bf4f.mp3 (115399 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/2758615fc0.mp3 (103696 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/9545917f47.mp3 (88650 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/d99b18a4f9.mp3 (97009 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/3fe2edff71.mp3 (111220 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/dffe75c0a1.mp3 (64408 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/1fc70a522f.mp3 (90322 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/b7ea764994.mp3 (24702 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/8844b71916.mp3 (74021 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/1b6427e71a.mp3 (67334 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/44d7e3fc2b.mp3 (87814 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/65b97a4f6f.mp3 (87814 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/1c40c63ae7.mp3 (25538 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/1a93eb64e0.mp3 (76111 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/163d5e46cd.mp3 (85724 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/8382a76d50.mp3 (45600 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/31b8d0eae5.mp3 (131700 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/747da2df82.mp3 (102025 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/9d8b3d9b36.mp3 (34315 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/fe298461ca.mp3 (57721 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/c01d3409df.mp3 (124594 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/ea6a5297ed.mp3 (38077 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/15df8b8ba6.mp3 (63572 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/b5dfee0d39.mp3 (52287 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/250e9b4a8f.mp3 (20941 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/65e7774a38.mp3 (58139 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/3d06006a6f.mp3 (69424 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/104d53b40e.mp3 (33061 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/2fa3b7be27.mp3 (71096 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/5e51feb0c0.mp3 (20941 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/8f2e9f342b.mp3 (34315 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/80842fc8aa.mp3 (70260 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/38307b27f1.mp3 (76111 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/da83f94729.mp3 (85724 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/4b30807fe5.mp3 (50198 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/d9ae083e01.mp3 (66498 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/c7d05f4207.mp3 (104532 bytes)
+Wrote /Users/rashadwest/Sportstechwest/output/audio/rasun-hikingiq-heel-toe-grounding-segments/ccb1f81c67.mp3 (44764 bytes)
+ffmpeg not installed
+bikeiq-breathe-every-5-pedals: ready → output/video/rasun-bikeiq-breathe-every-5-pedals.mp4
+voiced unique line 1 (segment 1/40)
+voiced unique line 2 (segment 2/40)
+voiced unique line 3 (segment 3/40)
+voiced unique line 4 (segment 4/40)
+voiced unique line 5 (segment 5/40)
+voiced unique line 6 (segment 6/40)
+voiced unique line 7 (segment 7/40)
+voiced unique line 8 (segment 8/40)
+voiced unique line 9 (segment 9/40)
+voiced unique line 10 (segment 10/40)
+voiced unique line 11 (segment 11/40)
+voiced unique line 12 (segment 12/40)
+voiced unique line 13 (segment 13/40)
+voiced unique line 14 (segment 14/40)
+voiced unique line 15 (segment 15/40)
+voiced unique line 16 (segment 16/40)
+voiced unique line 17 (segment 17/40)
+voiced unique line 18 (segment 18/40)
+voiced unique line 19 (segment 19/40)
+voiced unique line 20 (segment 20/40)
+voiced unique line 21 (segment 21/40)
+voiced unique line 22 (segment 22/40)
+voiced unique line 23 (segment 23/40)
+voiced unique line 24 (segment 24/40)
+voiced unique line 25 (segment 25/40)
+voiced unique line 26 (segment 26/40)
+voiced unique line 27 (segment 27/40)
+voiced unique line 28 (segment 28/40)
+voiced unique line 29 (segment 29/40)
+voiced unique line 30 (segment 30/40)
+voiced unique line 31 (segment 31/40)
+voiced unique line 32 (segment 32/40)
+voiced unique line 33 (segment 33/40)
+voiced unique line 34 (segment 34/40)
+voiced unique line 35 (segment 35/40)
+voiced unique line 36 (segment 36/40)
+voiced unique line 37 (segment 37/40)
+voiced unique line 38 (segment 38/40)
+voiced unique line 39 (segment 39/40)
+voiced unique line 40 (segment 40/40)
+=== 2026-11-21T02:31:45-0500 rasun-prebuild start ===
+hikingiq-heel-toe-grounding: ready → output/video/rasun-hikingiq-heel-toe-grounding.mp4
+=== 2026-11-21T02:31:46-0500 rasun-prebuild end rc=0 ===
+=== 2026-11-22T02:13:05-0500 rasun-prebuild start ===
+walkingiq-5-4-3-2-1-senses: ready → output/video/rasun-walkingiq-5-4-3-2-1-senses.mp4
+=== 2026-11-22T02:13:05-0500 rasun-prebuild end rc=0 ===
+=== 2026-11-23T02:13:02-0500 rasun-prebuild start ===
+walkingiq-5-4-3-2-1-senses: ready → output/video/rasun-walkingiq-5-4-3-2-1-senses.mp4
+=== 2026-11-23T02:13:02-0500 rasun-prebuild end rc=0 ===
+=== 2026-11-24T02:13:04-0500 rasun-prebuild start ===
+bikeiq-breathe-every-5-pedals: missing voiceover (set package.json "voiceover" path)
+hikingiq-heel-toe-grounding: missing voiceover (set package.json "voiceover" path)
+=== 2026-11-25T02:13:05-0500 rasun-prebuild start ===
+ffmpeg not installed
+=== 2026-11-26T02:13:04-0500 rasun-prebuild start ===
+ffmpeg not installed
+ffmpeg not installed
+=== 2026-11-27T02:13:05-0500 rasun-prebuild start ===
+ffmpeg not installed
+=== 2026-11-28T02:13:04-0500 rasun-prebuild start ===
+ffmpeg not installed
+=== 2026-11-29T02:13:04-0500 rasun-prebuild start ===
+No RaSun episodes queued between 2026-11-29 and 2026-12-01.
+=== 2026-11-29T02:13:04-0500 rasun-prebuild end rc=0 ===
+=== 2026-11-30T02:13:05-0500 rasun-prebuild start ===
+ffmpeg not installed
+=== 2026-12-01T02:13:05-0500 rasun-prebuild start ===
+ffmpeg not installed
+=== 2026-12-02T02:13:05-0500 rasun-prebuild start ===
+ffmpeg not installed
+ffmpeg not installed
+=== 2026-12-03T02:13:05-0500 rasun-prebuild start ===
+ffmpeg not installed
+=== 2026-12-04T03:17:49-0500 rasun-prebuild start ===
+ffmpeg not installed
+ffmpeg not installed

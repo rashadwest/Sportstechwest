@@ -726,48 +726,93 @@ def _parse_silence_intervals(ffmpeg_stderr: str) -> List[Tuple[float, float]]:
     return out
 
 
-# Max music-only gap allowed *between* speech islands (trailing bed after last may be longer).
+# Max music-only gap allowed between speech for non-loop layouts (legacy shred guard).
 NARRATION_MAX_BETWEEN_GAP_SEC = 120.0
+# iq-narration: clamp in-take pauses and loop the VO with this music gap between loops.
+NARRATION_LOOP_GAP_SEC = 7.0
+NARRATION_MAX_INTERNAL_SILENCE_SEC = 7.0
 
 
-def speech_intervals_from_voiceover(
-    voiceover: Path,
-    work: Path,
-    *,
-    min_silence: float = 0.55,
-    noise_db: float = -32.0,
-    min_speech: float = 0.35,
-) -> List[Tuple[float, float]]:
-    """Detect spoken intervals; fall back to the whole take as one island (never 28s shredding)."""
+def _decode_voiceover_wav(voiceover: Path, work: Path) -> Path:
     full = work / "full.wav"
     subprocess.run(
         ["ffmpeg", "-loglevel", "error", "-y", "-i", str(voiceover),
          "-ar", "44100", "-ac", "2", str(full)],
         check=True,
     )
-    total = media_duration(full)
+    return full
+
+
+def clamp_voiceover_silences(
+    full_wav: Path,
+    work: Path,
+    *,
+    max_silence: float = NARRATION_MAX_INTERNAL_SILENCE_SEC,
+    min_silence: float = 0.55,
+    noise_db: float = -32.0,
+    min_speech: float = 0.20,
+) -> Path:
+    """Rebuild VO with any internal silence longer than max_silence clamped to max_silence."""
+    total = media_duration(full_wav)
     det = subprocess.run(
-        ["ffmpeg", "-i", str(full),
+        ["ffmpeg", "-i", str(full_wav),
          "-af", f"silencedetect=noise={noise_db}dB:d={min_silence}",
          "-f", "null", "-"],
         capture_output=True, text=True,
     )
     silences = _parse_silence_intervals((det.stderr or "") + (det.stdout or ""))
-    speech: List[Tuple[float, float]] = []
+    # Timeline pieces: ("speech"|"silence", start, end) on the source clock.
+    pieces: List[Tuple[str, float, float]] = []
     cursor = 0.0
     for s0, s1 in silences:
         if s0 - cursor >= min_speech:
-            speech.append((cursor, s0))
+            pieces.append(("speech", cursor, s0))
+        if s1 > s0:
+            pieces.append(("silence", s0, s1))
         cursor = s1
     if total - cursor >= min_speech:
-        speech.append((cursor, total))
-    kept = sum(b - a for a, b in speech)
-    # Quiet / continuous takes: keep the entire VO intact. Do NOT slice into fixed chunks —
-    # that inserted multi-minute music beds mid-script (RunningIQ Light Feet failure).
-    if len(speech) < 4 or kept < max(60.0, 0.55 * total):
-        print(f"  silence-detect fallback → full VO as one block ({total / 60:.1f} min)")
-        return [(0.0, total)]
-    return speech or [(0.0, total)]
+        pieces.append(("speech", cursor, total))
+    if not pieces:
+        pieces = [("speech", 0.0, total)]
+
+    parts_dir = work / "clamp-parts"
+    if parts_dir.exists():
+        shutil.rmtree(parts_dir)
+    parts_dir.mkdir(parents=True, exist_ok=True)
+    part_files: List[Path] = []
+    clamped_n = 0
+    for i, (kind, a, b) in enumerate(pieces):
+        raw = max(0.05, b - a)
+        if kind == "silence":
+            use = min(raw, max_silence)
+            if raw > max_silence + 0.05:
+                clamped_n += 1
+            dest = parts_dir / f"part-{i:03d}-sil.wav"
+            subprocess.run(
+                ["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi",
+                 "-i", "anullsrc=r=44100:cl=stereo", "-t", f"{use:.3f}", str(dest)],
+                check=True,
+            )
+        else:
+            dest = parts_dir / f"part-{i:03d}-sp.wav"
+            subprocess.run(
+                ["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{a:.3f}", "-i", str(full_wav),
+                 "-t", f"{raw:.3f}", "-ar", "44100", "-ac", "2", str(dest)],
+                check=True,
+            )
+        part_files.append(dest)
+
+    clamp_list = work / "clamp-list.txt"
+    clamp_list.write_text("\n".join(f"file '{p}'" for p in part_files) + "\n", encoding="utf-8")
+    out = work / "vo-clamped.wav"
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(clamp_list),
+         "-c", "copy", str(out)],
+        check=True,
+    )
+    if clamped_n:
+        print(f"  clamped {clamped_n} in-take pause(s) to {max_silence:.0f}s")
+    return out
 
 
 def assert_narration_ok(
@@ -775,28 +820,59 @@ def assert_narration_ok(
     gap_each: float,
     *,
     max_between_gap: float = NARRATION_MAX_BETWEEN_GAP_SEC,
+    layout: str = "",
+    loops: int = 0,
 ) -> None:
     """Raise ValueError if the timeline would shred continuous VO with long mid-script beds."""
+    if layout == "loop-vo-every-7s":
+        if loops < 2:
+            raise ValueError(
+                "narration QA fail: loop-vo-every-7s needs >=2 VO loops "
+                "(not a single pass + long trailing bed)."
+            )
+        if gap_each > 15.0:
+            raise ValueError(
+                f"narration QA fail: loop gap {gap_each:.1f}s should be ~{NARRATION_LOOP_GAP_SEC:.0f}s."
+            )
+        return
     if len(seg_durs) >= 3:
         rounded = [round(d, 0) for d in seg_durs]
         # Fixed-chunk shredding: many segments near the same short length (legacy 28s bug).
         counts = Counter(rounded)
         mode_len, mode_n = counts.most_common(1)[0]
-        if mode_n >= 3 and 20 <= mode_len <= 35:
+        if mode_n >= 3 and 20 <= mode_len <= 35 and gap_each > 60.0:
             raise ValueError(
                 f"narration QA fail: fixed-chunk shredding detected "
-                f"({mode_n} segs ≈ {mode_len:.0f}s). Use full-VO-then-bed layout."
+                f"({mode_n} segs ≈ {mode_len:.0f}s, gap {gap_each:.0f}s). "
+                f"Use loop-vo-every-7s layout."
             )
-    # Between-segment beds (not the trailing cool-down after the last speech island).
     if len(seg_durs) > 1 and gap_each > max_between_gap:
         raise ValueError(
-            f"narration QA fail: between-speech music gap {gap_each:.1f}s > {max_between_gap:.0f}s. "
-            f"Collapse to full-VO-then-bed."
+            f"narration QA fail: between-speech music gap {gap_each:.1f}s > {max_between_gap:.0f}s."
         )
 
 
 def assert_narration_work_dir(work: Path, *, max_between_gap: float = NARRATION_MAX_BETWEEN_GAP_SEC) -> None:
     """Fail-closed check against an existing narration work dir (upload gate)."""
+    meta_path = work / "layout.json"
+    if meta_path.exists():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except Exception as e:
+            raise ValueError(f"narration QA fail: bad layout.json: {e}") from e
+        layout = str(meta.get("layout") or "")
+        gap = float(meta.get("gap_sec") or 0.0)
+        loops = int(meta.get("loops") or 0)
+        block = float(meta.get("block_sec") or 0.0)
+        assert_narration_ok([block] if block else [1.0], gap, layout=layout, loops=loops)
+        # First 15 min must include a second voice pass for looped hours.
+        if layout == "loop-vo-every-7s" and block > 0 and (block + gap) > 15 * 60:
+            raise ValueError(
+                f"narration QA fail: VO block {block / 60:.1f} min is too long to loop "
+                f"within 15 min with gap {gap:.0f}s."
+            )
+        return
+
     seg_dir = work / "segments"
     if not seg_dir.is_dir():
         raise ValueError(f"narration QA fail: missing segments dir {seg_dir}")
@@ -804,40 +880,16 @@ def assert_narration_work_dir(work: Path, *, max_between_gap: float = NARRATION_
     if not segs:
         raise ValueError(f"narration QA fail: no speech segments in {seg_dir}")
     durs = [media_duration(s) for s in segs]
-    # Infer gap from silence-*.wav if present; else from list.txt pattern.
     silences = sorted(work.glob("silence-*.wav"))
     if silences:
         gap = media_duration(silences[0])
     else:
-        # Single-segment full-VO layout may pad without a named silence file in older builds.
         gap = 0.0 if len(durs) == 1 else max_between_gap + 1.0
     assert_narration_ok(durs, gap, max_between_gap=max_between_gap)
 
 
-def extract_speech_wavs(
-    full_wav: Path,
-    intervals: List[Tuple[float, float]],
-    work: Path,
-) -> List[Path]:
-    seg_dir = work / "segments"
-    if seg_dir.exists():
-        shutil.rmtree(seg_dir)
-    seg_dir.mkdir(parents=True, exist_ok=True)
-    out: List[Path] = []
-    for i, (a, b) in enumerate(intervals):
-        dest = seg_dir / f"seg-{i:03d}.wav"
-        dur = max(0.05, b - a)
-        subprocess.run(
-            ["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{a:.3f}", "-i", str(full_wav),
-             "-t", f"{dur:.3f}", "-ar", "44100", "-ac", "2", str(dest)],
-            check=True,
-        )
-        out.append(dest)
-    return out
-
-
 def build_narration(slug: str, force: bool, dry_run: bool) -> int:
-    """Real-voice IQ hour: keep VO intact, then music practice bed to duration_seconds (default 3600)."""
+    """Real-voice IQ hour: clamp long pauses, loop VO with 7s music gaps to duration_seconds."""
     pkg = load_pkg(slug)
     voiceover = resolve_voiceover(slug, pkg)
     if voiceover is None:
@@ -848,13 +900,15 @@ def build_narration(slug: str, force: bool, dry_run: bool) -> int:
     if target <= 0:
         target = 3600.0
     mp4 = video_path(slug)
+    loop_gap = float(pkg.get("loop_gap_seconds") or NARRATION_LOOP_GAP_SEC)
+    if loop_gap <= 0:
+        loop_gap = NARRATION_LOOP_GAP_SEC
 
     if dry_run:
-        print(f"would expand {rel(voiceover)} → {target / 60:.0f} min session → {rel(mp4)}")
+        print(f"would loop {rel(voiceover)} every {loop_gap:.0f}s → {target / 60:.0f} min → {rel(mp4)}")
         return 0
 
     if mp4.exists() and not force and mp4.stat().st_mtime > voiceover.stat().st_mtime:
-        # Still rebuild if an old RaSun hour is sitting there but duration target changed.
         try:
             if abs(media_duration(mp4) - target) < 2.0:
                 print(f"{slug}: ready → {rel(mp4)}")
@@ -870,64 +924,67 @@ def build_narration(slug: str, force: bool, dry_run: bool) -> int:
         shutil.rmtree(work)
     work.mkdir(parents=True, exist_ok=True)
 
-    intervals = speech_intervals_from_voiceover(voiceover, work)
-    full_wav = work / "full.wav"
-    total_vo = media_duration(full_wav)
-    speech_est = sum(b - a for a, b in intervals)
-    n_gaps = max(1, len(intervals))
-    room = max(30.0, target - speech_est)
-    gap_each = room / n_gaps
-    # If natural pauses would insert long mid-script beds, collapse to full-VO-then-bed.
-    if len(intervals) > 1 and gap_each > NARRATION_MAX_BETWEEN_GAP_SEC:
-        print(
-            f"  natural pauses would need {gap_each:.1f}s between-speech beds; "
-            f"collapsing to full-VO-then-bed"
-        )
-        intervals = [(0.0, total_vo)]
-        speech_est = total_vo
-        n_gaps = 1
-        room = max(30.0, target - speech_est)
-        gap_each = room / n_gaps
+    full_wav = _decode_voiceover_wav(voiceover, work)
+    block = clamp_voiceover_silences(full_wav, work)
+    # Keep a copy under segments/ for QA / debugging.
+    seg_dir = work / "segments"
+    if seg_dir.exists():
+        shutil.rmtree(seg_dir)
+    seg_dir.mkdir(parents=True, exist_ok=True)
+    block_seg = seg_dir / "seg-000.wav"
+    shutil.copy2(block, block_seg)
+    block_dur = media_duration(block_seg)
+    if block_dur < 1.0:
+        print(f"{slug}: clamped VO block too short ({block_dur:.2f}s)", file=sys.stderr)
+        return 1
 
-    seg_files = extract_speech_wavs(full_wav, intervals, work)
-    durs = [media_duration(f) for f in seg_files]
-    speech = sum(durs)
-    n_gaps = max(1, len(seg_files))
-    room = max(30.0, target - speech)
-    gap_each = room / n_gaps
-    layout = "full-vo-then-bed" if len(seg_files) == 1 else "natural-pauses"
+    gap_ms = int(round(loop_gap * 1000))
+    sil = work / f"silence-{gap_ms}.wav"
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi",
+         "-i", "anullsrc=r=44100:cl=stereo", "-t", f"{loop_gap:.3f}", str(sil)],
+        check=True,
+    )
+
+    # Loop VO + 7s gap until we cover the hour; final concat trimmed to target.
+    cycle = block_dur + loop_gap
+    loops = max(2, int(target // cycle) + (1 if target % cycle > 0.05 else 0))
+    layout = "loop-vo-every-7s"
     try:
-        assert_narration_ok(durs, gap_each)
+        assert_narration_ok([block_dur], loop_gap, layout=layout, loops=loops)
     except ValueError as e:
         print(f"{slug}: {e}", file=sys.stderr)
         return 1
-    print(
-        f"{slug}: layout={layout}, {len(seg_files)} speech cut(s), speech {speech / 60:.1f} min, "
-        f"practice beds {gap_each:.1f}s × {n_gaps} → {target / 60:.0f} min"
-    )
 
-    # Voice timeline: segment + silence gap (music fills gaps via amix).
-    # Single island → one trailing bed for the rest of the hour.
     concat_list = work / "list.txt"
     lines: List[str] = []
-    silence_cache: Dict[int, Path] = {}
-    for f, dur in zip(seg_files, durs):
-        lines.append(f"file '{f}'")
-        gap_ms = int(round(gap_each * 1000))
-        if gap_ms not in silence_cache:
-            sil = work / f"silence-{gap_ms}.wav"
-            subprocess.run(
-                ["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi",
-                 "-i", "anullsrc=r=44100:cl=stereo", "-t", f"{gap_ms / 1000:.3f}", str(sil)],
-                check=True,
-            )
-            silence_cache[gap_ms] = sil
-        lines.append(f"file '{silence_cache[gap_ms]}'")
+    for _ in range(loops):
+        lines.append(f"file '{block_seg}'")
+        lines.append(f"file '{sil}'")
     concat_list.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (work / "layout.json").write_text(
+        json.dumps(
+            {
+                "layout": layout,
+                "block_sec": block_dur,
+                "gap_sec": loop_gap,
+                "loops": loops,
+                "target_sec": target,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    print(
+        f"{slug}: layout={layout}, block {block_dur / 60:.1f} min, "
+        f"gap {loop_gap:.0f}s × {loops} loops → {target / 60:.0f} min"
+    )
+
     voice = work / "voice.wav"
     subprocess.run(
         ["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list),
-         "-af", f"apad=whole_dur={target}", "-t", str(target), str(voice)],
+         "-t", str(target), str(voice)],
         check=True,
     )
 

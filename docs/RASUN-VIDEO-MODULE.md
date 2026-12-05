@@ -69,16 +69,17 @@ It writes `output/audio/rasun-<slug>.mp3` and `output/video/rasun-<slug>.mp4`. I
 
 ## IQ sessions (bikeIQ, walkingIQ style)
 
-A package with `"format": "iq-session"` in `package.json` builds as a long guided session instead of a blog breakdown. It uses the same pattern as the walking and mentalIQ videos:
+A package with `"format": "iq-session"` in `package.json` builds as a long guided session instead of a blog breakdown.
 
-- One spoken segment per paragraph in `script.txt`, voiced separately in RaSun's voice, with **5 seconds of quiet after each**.
-- A line `[ride 90]` under a segment swaps that 5-second gap for about 90 seconds of music-only time. The builder stretches or shrinks all ride blocks together so the session lands exactly on `duration_seconds` (3600 = 60:00).
-- Lines starting with `#` are notes and are never read aloud.
+- **Script** = spoken words only. One cue per paragraph. Blank line = next cue. Read with about **5 seconds** between lines.
+- **Builder** inserts music holds after every cue so the session lands on `duration_seconds` (3600 = 60:00). Gap is `max(5s, leftover / cue count)`. You do not write hold times in the script.
+- Do **not** put `[quiet N]`, `[ride N]`, `[walk N]`, `[hike N]`, or `[run N]` in new scripts. Legacy tags still parse if an old file has them.
+- Lines starting with `#` are notes and are never read aloud. `## ` lines are YouTube chapters (not spoken).
 - Music bed: `music` at `music_volume` (default `output/music/background-manifestation-60min/track-a.mp3` at 35%), looped and faded. If the file is missing, it renders voice only and warns.
 - Visual: `visual.png`/`visual.mp4` in the package folder (an MP4 loops for the hour). Thumbnail: `thumbnail.jpg`.
 - Segments are cached by their text, so editing one line re-voices only that line.
 
-Example: `video-packages/rasun/bikeiq-breathe-every-5-pedals/` (breathe in for 5 pedals, out for 5 pedals; 1 hour).
+Example: `video-packages/rasun/stretchiq-exhale-into-the-hold/` (in for three, out for four; 1 hour).
 
 To start a new one, copy a session folder, rewrite `script.txt`, `youtube.txt` and the `card` block in `package.json`, then redraw the art:
 
@@ -86,7 +87,7 @@ To start a new one, copy a session folder, rewrite `script.txt`, `youtube.txt` a
 python3 scripts/make-iq-card.py video-packages/rasun/<slug>
 ```
 
-Themes: `forest`, `dusk`, `teal`, `night`, `sunrise`, `ember`. Motifs: `contours`, `switchback`, `senses`, `streetlights`, `sunrise`, `rings`. Pause lines can be written `[ride N]`, `[walk N]`, `[hike N]`, `[run N]` or `[quiet N]`.
+Themes: `forest`, `dusk`, `teal`, `night`, `sunrise`, `ember`. Motifs: `contours`, `switchback`, `senses`, `streetlights`, `sunrise`, `rings`.
 
 Set `planned_date` in `package.json` to pin an episode to a date. Approving it puts it on that date:
 

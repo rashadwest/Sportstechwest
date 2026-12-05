@@ -1,18 +1,21 @@
 {
   "slug": "runningiq-intention-and-gratitude",
   "title": "runningIQ: Intention & Gratitude (1 hour guided run)",
-  "format": "iq-session",
+  "format": "iq-narration",
+  "voiceover": "video-packages/rasun/runningiq-intention-and-gratitude/voiceover.m4a",
   "duration_seconds": 3600,
   "music": "output/music/background-manifestation-60min/track-a.mp3",
-  "music_volume": 0.35,
+  "music_volume": 0.28,
+  "contains_synthetic_media": false,
   "source_post": "",
   "post_url": "",
   "visual": "",
   "drafted_by": "claude-code",
   "approved": true,
-  "planned_date": "2026-11-26",
-  "publish_date": "2026-11-26",
-  "youtube_video_id": "HYwwGaxmieQ",
+  "planned_date": "2026-12-02",
+  "publish_date": "2026-12-02",
+  "prior_youtube_video_id": "t3zZcOkhL6M",
+  "youtube_video_id": "gtYZw87lDCw",
   "card": {
     "theme": "sunrise",
     "motif": "sunrise",
@@ -30,5 +33,6 @@
     ],
     "silhouette": "runner"
   },
-  "uploaded_at": "2026-11-20T22:04:02.968303-05:00"
+  "notes": "Real-voice 60:00 loop-vo-every-7s (clamp pauses to 7s, loop VO with 7s music gaps). prior_youtube_video_id=t3zZcOkhL6M. Public target Tue Dec 2 06:07.",
+  "uploaded_at": "2026-11-27T16:25:07.800301-05:00"
 }

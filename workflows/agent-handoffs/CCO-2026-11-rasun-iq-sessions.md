@@ -3,7 +3,7 @@
 
 **Purpose:** Hand this work to Cursor (or any agent) so it can finish the build and ship without re-deriving anything.
 **Owner:** Rashad West (Sportstechwest)
-**Last updated:** 2026-11-21 (future IQ uploads = unlisted; existing private drafts unchanged)
+**Last updated:** 2026-11-25 (real-voice 60:00 uploaded unlisted: bike `NgGqTkSKj18`, hike `6bZchRShJtk`, walk `E7dZJmnpfLo`; Public Tue catch-up / Thu 06:07 / Sat 06:07)
 **Repo:** `rashadwest/Sportstechwest`
 **Branch:** `claude/keen-volta-y1ux2u` (pushed, **not merged**, no PR yet)
 
@@ -38,7 +38,7 @@ Then open this file at `workflows/agent-handoffs/CCO-2026-11-rasun-iq-sessions.m
 
 | File | What it is |
 |---|---|
-| `scripts/rasun-video.py` | The module: `new`, `schedule`, `approve`, `build`, `status`. `iq-session` builder lives here (`build_session`). |
+| `scripts/rasun-video.py` | The module: `new`, `schedule`, `approve`, `build`, `status`. `iq-session` (`build_session`) and `iq-narration` (`build_narration`, real-voice file + music) live here. |
 | `scripts/voice-generate.py` | ElevenLabs TTS. `--preset rasun` → RaSun `uERtS79IUtxplcyW7IEG`; UI-matched **s50/sim75** (0.5 / 0.75); content-addressed segment cache. |
 | `scripts/stw-iq-dispatcher.py` | Scheduler. Generic `queue_upload` action with `build_if_missing`, `thumbnail_template`, `record_video_id_in`, and a run lock. |
 | `scripts/youtube-upload.py` | Uploader (thumbnail MIME type now set from the file). |
@@ -68,7 +68,7 @@ It **does not git pull**. It runs whatever is checked out in that folder.
 | Tue Dec 1 | `walkingiq-5-4-3-2-1-reset-walk` | 5-4-3-2-1 aimed at resetting after a hard day | Night, streetlights + walker silhouette | **Approved** (private draft) |
 | Thu Dec 3 | `runningiq-one-word-mantra` | Pick one word, say it on every left foot | Ember, rings around "YOUR WORD" + runner silhouette | **Approved** (private draft) |
 
-**Session format (all seven):** 60:00 total. One RaSun segment per paragraph, 5 seconds of quiet after each. `[ride|walk|hike|run|quiet N]` lines are music-only stretches, scaled together so the session lands exactly on 60:00. Music bed at 35%, looped and faded. Still card as the video (6 fps, `-tune stillimage`). About 3 to 5 minutes of speech per hour; the rest is guided practice time with music.
+**Session format (all seven):** 60:00 total. Spoken words only in `script.txt`. Read with about 5 seconds between lines. The builder inserts music holds after every cue so the file hits 60:00 (`max(5s, leftover / cue count)`). Do not write `[ride|walk|hike|run|quiet N]` in scripts. Music bed at 35%, looped and faded. Still card as the video (6 fps, `-tune stillimage`). About 3 to 5 minutes of speech per hour; the rest is guided practice time with music.
 
 **Approve one:** `python3 scripts/rasun-video.py approve <slug>` (marks approved and queues it on its `planned_date`).
 
@@ -153,9 +153,15 @@ Caveat: verified from abstracts and indexes, not full texts. Claims are kept gen
 
 ## 7. Decisions already made (do not reopen)
 
-- **Format:** walkingIQ/mentalIQ structure, 1 hour, 5 s after every segment, music at 35%, still card.
-- **Voice:** ElevenLabs ID `uERtS79IUtxplcyW7IEG` (internal label RaSun) with TTS **stability 0.5 / similarity 0.75**. Customer-facing name is always **Rashad West** / **Sports Tech West** (see `.cursor/rules/customer-facing-brand.mdc`). Spoken close: "I'm Rashad West." Card credit: Voice: Rashad West.
-- **Private drafts (2026-11-20 lock pass):** bikeIQ `dT2uzEB-ED0`; hikingiq heel-toe `YbBbdtQaRiM`; walkingiq senses `oypiXn7Lk0k`; runningiq gratitude `HYwwGaxmieQ`; hikingiq climb `DGQMIU77-KM`; walkingiq reset `kIyhqQn3xao`; runningiq mantra `UWhSgIj9t_M`.
+- **Format:** spoken script only, about 5 s between lines when reading; builder inserts music holds to hit 60:00; music at 35%, still card (`iq-session`). **Also:** `iq-narration` = one real-voice file + music bed, duration from the audio (no ElevenLabs, no AI label).
+- **Voice:** ElevenLabs ID `uERtS79IUtxplcyW7IEG` (internal label RaSun) with TTS **stability 0.5 / similarity 0.75** for hour prototypes. Customer-facing name is always **Rashad West** / **Sports Tech West**. Spoken close: "I'm Rashad West." Card credit: Voice: Rashad West.
+- **bikeIQ short (2026-11-22):** `format: iq-narration`, voiceover at `voiceover.m4a`, music 0.20. RaSun private hour draft stays `dT2uzEB-ED0` (`prior_youtube_video_id`). New short gets its own unlisted `youtube_video_id`.
+- **Real-voice hours (2026-11-25):** bike / hiking Heel-Toe / walking senses = `iq-narration` from `Youtube Videos/*.m4a` → `voiceover.m4a`, chunked + music beds to **60:00**, **no** AI label. Uploaded **unlisted** tonight: bike [`NgGqTkSKj18`](https://youtube.com/watch?v=NgGqTkSKj18), hike [`6bZchRShJtk`](https://youtube.com/watch?v=6bZchRShJtk), walk [`E7dZJmnpfLo`](https://youtube.com/watch?v=E7dZJmnpfLo). **Set Public:** bike now/tonight (Tue catch-up); hiking **Thu Nov 26 06:07**; walking **Sat Nov 28 06:07**. Prior RaSun IDs on `prior_youtube_video_id`.
+- **runningIQ Intention & Gratitude (2026-11-27 loop redo):** `iq-narration` **loop-vo-every-7s** — clamp in-take pauses to 7s, loop ~6.8 min VO with **7s music between loops** × 9 through 60:00. Unlisted [`gtYZw87lDCw`](https://youtube.com/watch?v=gtYZw87lDCw). **Set Public: Tue Dec 2 06:07.** Priors (do not Public): single-pass bed `t3zZcOkhL6M`, shredded `9CPR1CBlcgI`, RaSun `HYwwGaxmieQ`. Card: `sunrise` / runner. QA via `layout.json` + dispatcher gate.
+- **Bike / hike / walk real-voice hours:** still on old shredded layout until rebuilt one-at-a-time after Running listen-OK.
+- **Distinct art pass (2026-11-25):** regen cards for running + climb (`dusk`/`switchback`) + reset (**retarget** `night`→`ember` / `streetlights`). Thumbs pushed to climb `DGQMIU77-KM` and reset `kIyhqQn3xao`.
+- **Muddy-lake thumb cleanup (2026-11-25):** replaced identical creek stills on three public walkingIQ videos with distinct typographic cards: `QNVCcZBVIL4` (Box Breath / forest), `12NQl3BxxfY` (Brisk 5-Count / dusk), `tlHvcwUGP6c` (10 Min Meditation / night). Sources in `output/thumbnails/lake-cleanup/`. In-video frames for those shorts may still show the creek; thumbs only this pass.
+- **Private drafts (2026-11-20 lock pass):** bikeIQ `dT2uzEB-ED0`; hikingiq heel-toe `YbBbdtQaRiM`; walkingiq senses `oypiXn7Lk0k`; runningiq gratitude `HYwwGaxmieQ` (live loop `gtYZw87lDCw`; priors `t3zZcOkhL6M` / `9CPR1CBlcgI`); hikingiq climb `DGQMIU77-KM`; walkingiq reset `kIyhqQn3xao`; runningiq mantra `UWhSgIj9t_M`.
 - **Lane:** RaSun queue (`_data/rasun_queue.csv`), job `rasun-every-other-day`, **unlisted** listen drafts at 06:07 until Rashad sets Public (was private 2026-11-19; unlisted from 2026-11-21). Existing already-uploaded private drafts stay private unless flipped in Studio.
 - **Upload time:** **06:07** local (changed from 11:17 2026-11-19).
 - **Calendar:** Fri Nov 20 bikeIQ, then Sat/Tue/Thu from Nov 21 to Dec 3, as in section 3. Week 2 = second takes on the same three ideas, with new art.
@@ -234,7 +240,7 @@ Caveat: verified from abstracts and indexes, not full texts. Claims are kept gen
 
 Silhouettes: `stretch`, `swimmer` in `add-iq-athlete-silhouette.py`. Queue rows appended to `_data/rasun_queue.csv`. Job privacy **unlisted** at 06:07 (from 2026-11-21).
 
-**General rules for Cursor:** keep `[ride|walk|hike|run|quiet N]` and the 5 s gap behaviour; don't touch scripts' spoken text without Rashad; keep the approval gate; no em dashes; update this CCO in the same commit as any change.
+**General rules for Cursor:** spoken scripts only (no pause tags); builder owns music holds to hit `duration_seconds`; read cadence is about 5 s between lines; don't touch scripts' spoken text without Rashad; keep the approval gate; no em dashes; update this CCO in the same commit as any change. See `.cursor/rules/iq-session-timing.mdc`.
 
 ---
 
@@ -288,7 +294,8 @@ YouTube
 
 - **Two formats:**
   - **Blog breakdown** (default): one 2.5 to 3.5 minute narration over the post's hero image with a slow push-in.
-  - **`iq-session`** (`"format": "iq-session"` in `package.json`): per-segment voice, 5 s gaps, pause blocks, music bed, fixed duration.
+  - **`iq-session`** (`"format": "iq-session"` in `package.json`): per-segment voice, spoken script only, builder even holds to hit duration, music bed.
+  - **`iq-narration`** (`"format": "iq-narration"`): external `voiceover` file + music; duration from audio; no ElevenLabs / no `--synthetic-media`.
 - **Segment voice cache:** keyed by text, so editing one line re-voices only that line.
 - **Output paths:**
   - `output/audio/rasun-<slug>-segments/` (voice segments)

@@ -1,18 +1,21 @@
 {
   "slug": "hikingiq-heel-toe-grounding",
   "title": "hikingIQ: Heel-Toe Grounding (1 hour guided hike)",
-  "format": "iq-session",
+  "format": "iq-narration",
+  "voiceover": "video-packages/rasun/hikingiq-heel-toe-grounding/voiceover.m4a",
   "duration_seconds": 3600,
   "music": "output/music/background-manifestation-60min/track-a.mp3",
-  "music_volume": 0.35,
+  "music_volume": 0.28,
+  "contains_synthetic_media": false,
   "source_post": "",
   "post_url": "",
   "visual": "",
   "drafted_by": "claude-code",
   "approved": true,
-  "planned_date": "2026-11-21",
-  "publish_date": "2026-11-21",
-  "youtube_video_id": "YbBbdtQaRiM",
+  "planned_date": "2026-11-26",
+  "publish_date": "2026-11-26",
+  "prior_youtube_video_id": "6bZchRShJtk",
+  "youtube_video_id": "2mUn_EKAFp4",
   "card": {
     "theme": "forest",
     "motif": "contours",
@@ -30,5 +33,6 @@
     ],
     "silhouette": "hiker"
   },
-  "uploaded_at": "2026-11-20T22:04:02.968303-05:00"
+  "notes": "Real-voice 60:00 loop-vo-every-7s. prior_youtube_video_id=6bZchRShJtk (Nov 25 shredded unlisted). Older private draft YbBbdtQaRiM left alone.",
+  "uploaded_at": "2026-12-04T16:20:00-05:00"
 }

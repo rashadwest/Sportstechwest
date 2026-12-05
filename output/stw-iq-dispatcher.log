@@ -1,0 +1,10 @@
+=== dispatch start 2026-11-25T18:53:31.118244-05:00 ===
+config=/Users/rashadwest/Sportstechwest/stw-publish-schedule.json state=/Users/rashadwest/Sportstechwest/output/stw-iq-scheduler-state.json dry_run=False
+JOB mentalIQ-1hour-focus: enabled=False due=False reason=job disabled
+JOB bikeiq-leisure: enabled=False due=False reason=job disabled
+JOB walkingiq-leisure: enabled=False due=False reason=job disabled
+JOB workoutiq-leisure: enabled=False due=False reason=job disabled
+JOB yogaiq-leisure: enabled=False due=False reason=job disabled
+JOB stw-news-queue-4x-week: enabled=True due=False reason=weekday not allowed
+JOB stw-news-orreco-jennis-ready: enabled=False due=False reason=job disabled
+JOB rasun-every-other-day: enabled=True due=False reason=outside grace window
