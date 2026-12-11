@@ -1,0 +1,19 @@
+{
+  "mentalIQ-1hour-focus": {
+    "last_run_date": "2026-03-27",
+    "last_run_at": "2026-03-27T16:15:18-04:00",
+    "note": "Manual upload via youtube-upload.py; prevents duplicate at scheduled 18:00 slot"
+  },
+  "bikeiq-leisure": {
+    "last_run_date": "2026-10-04",
+    "last_run_at": "2026-10-04T06:27:27.660357-04:00"
+  },
+  "stw-news-queue-4x-week": {
+    "last_run_date": "2026-10-06",
+    "last_run_at": "2026-10-06T16:29:35.836306-04:00"
+  },
+  "rasun-every-other-day": {
+    "last_run_date": "2026-11-24",
+    "last_run_at": "2026-11-24T06:08:28.305543-05:00"
+  }
+}

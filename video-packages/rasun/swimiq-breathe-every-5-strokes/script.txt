@@ -1,0 +1,77 @@
+# swimIQ: Breathe Every 5 Strokes (1-hour guided swim)
+# Spoken words only. Blank line = next cue.
+# Read with about 5 seconds between lines.
+# The builder inserts music holds so the session hits duration_seconds.
+# Do not write [quiet N], [ride N], [walk N], [hike N], or [run N].
+# Identical cues reuse one voice take. ## = YouTube chapter (not spoken).
+
+## Warm-up
+This is swimIQ. One hour. One rhythm. Breathe every five strokes.
+
+Swim somewhere safe. Pool or open water you know.
+
+Keep one ear open to your body. Stop if you need air.
+
+Count one stroke each time a hand enters the water.
+
+In for five strokes. Out for five strokes.
+
+That is the whole session.
+
+Start easy. No race pace yet.
+
+In for five strokes. Out for five strokes.
+
+Smooth hands. Soft kick. Steady head.
+
+I breathe on rhythm. I swim on rhythm.
+
+## Build
+Add a little pace. Keep the same count.
+
+In for five strokes. Out for five strokes.
+
+If five feels long, go to three. Come back when you can.
+
+The breath wants to rush. Do not let it.
+
+In for five strokes. Out for five strokes.
+
+I control the pace. The pace does not control me.
+
+## Lengths
+Picture a long length. Same count wall to wall.
+
+In for five strokes. Out for five strokes.
+
+At the wall, reset. Push off. Pick the count back up at one.
+
+I keep my rhythm when it gets hard.
+
+In for five strokes. Out for five strokes.
+
+I recover on purpose.
+
+## Cruise
+Easy pressure. Just the strokes and the breath.
+
+In for five strokes. Out for five strokes.
+
+Notice the water on your skin. The sound of your kick.
+
+In for five strokes. Out for five strokes.
+
+I finish what I start.
+
+## Cool-down
+Ease off. Light kick. Soft hands.
+
+In for five strokes. Out for five strokes.
+
+Let the counting go. Float or stand easy for a moment.
+
+That's swimIQ. Breathe every five strokes.
+
+Take it into your next swim.
+
+Swim again with us. Sports Tech West. I'm Rashad West.

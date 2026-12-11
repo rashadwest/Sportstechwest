@@ -1,0 +1,27 @@
+---
+description: Scripted iq-session timing — spoken scripts vs builder holds (not real-voice loops)
+globs: video-packages/rasun/**,scripts/rasun-video.py,docs/RASUN-VIDEO-MODULE.md
+alwaysApply: false
+---
+
+# Activity IQ session timing (`iq-session` scripts only)
+
+For **ElevenLabs / scripted** hours (`"format": "iq-session"`). Real-voice continuous VO hours use **`.cursor/rules/iq-narration-hours.mdc`** (always on) — loop body every 7s, outro once at end.
+
+## The split
+
+- **Script** = spoken words only. Blank line = next cue.
+- **Read** with about **5 seconds** between lines.
+- **Builder** (`rasun-video.py` `build_session`) inserts music holds to hit `duration_seconds` (usually 3600). Holds are never written in the script.
+
+## Do not put in scripts
+
+Do not write `[quiet N]`, `[ride N]`, `[walk N]`, `[hike N]`, or `[run N]`. Legacy parsing remains only so old files do not crash.
+
+## Do not write stage directions as spoken lines
+
+Lines like "Long quiet stretch block..." get voiced. Keep coaching cues. Drop builder notes from the spoken body.
+
+## mentalIQ
+
+`.cursor/rules/iq-training-mental-play.mdc`.

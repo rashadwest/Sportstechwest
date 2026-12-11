@@ -1,0 +1,91 @@
+# hikingIQ: Heel-Toe Grounding (1-hour guided hike)
+# Spoken words only. Blank line = next cue.
+# Read with about 5 seconds between lines.
+# The builder inserts music holds so the session hits duration_seconds.
+# Do not write [quiet N], [ride N], [walk N], [hike N], or [run N].
+# Identical cues reuse one voice take. ## = YouTube chapter (not spoken).
+
+## Warm-up
+This is hikingIQ. One hour on the trail. One way to stay grounded. Heel, then toe.
+
+Hike somewhere you know, or with someone who does. Keep one ear open to the trail around you.
+
+Here's the practice. Every step lands heel first, then rolls through to the toe. Heel. Toe. Feel the ground take your weight.
+
+Now pair it with your breath. Breathe in over three heel-to-toe steps. Breathe out over four heel-to-toe steps.
+
+In, for three steps. Out, for four steps. The longer exhale is the point. It tells your body to settle.
+
+Start slow. Find the heel. Find the toe. Don't count the breath yet. Just feel each step land.
+
+Now add the breath. In for three steps. Heel, toe. Heel, toe. Heel, toe. Out for four steps. Heel, toe, four times.
+
+If you lose the count, wait for your next heel to touch down, and start again at one.
+
+## Grounding
+Notice the ground under you. Dirt, rock, roots, leaves. Every surface feels a little different through the heel.
+
+I am here. I am grounded.
+
+Let your arms swing loose. Let your shoulders drop. The trail isn't going anywhere.
+
+In for three. Out for four. Keep it going on your own for the next few minutes.
+
+Grounding means your attention lives in your body and your feet, not in your inbox or tomorrow.
+
+When a thought pulls you away, that's fine. Thank it, let it pass, and come back to heel, toe.
+
+Every step brings me back.
+
+Soften your eyes. Look a few steps ahead, not at your phone and not at the top of the hill.
+
+Feel the heel strike. Feel the roll. Feel the push through the toe. Three steps in. Four steps out.
+
+I don't have to rush. The trail will wait for me.
+
+## Terrain
+If the path tilts uphill, shorten your steps. Keep the same count. Three in. Four out. Smaller steps, same rhythm.
+
+If the path tilts down, soften your knees. Let the heel land gently. Control beats speed going down.
+
+I move with the ground, not against it.
+
+Check in. Jaw loose. Hands relaxed. Breath low in the belly.
+
+Notice one sound on the trail right now. Wind. Birds. Your own footsteps. Let it sit in the background while you keep counting.
+
+I am calm. I am steady. I am grounded.
+
+This is what grounding does. It turns down the noise so you can hear yourself again.
+
+Back to the count. In for three. Out for four. Heel, toe.
+
+I trust my feet.
+
+Feel the air on your face. Cool or warm, it's real, and it's right now.
+
+The trail asks for one thing at a time. This step. Then the next one.
+
+I take life one step at a time.
+
+## Quiet stretches
+One long quiet stretch now. No new instructions. Just heel, toe, three in, four out.
+
+Still with it. Good.
+
+I leave the trail lighter than I found it.
+
+## Cool-down
+Let's start to slow down. Easy steps. Still heel first. Still the count.
+
+Try one breath with a longer exhale. In for three steps. Out for five, if it feels good.
+
+Your heart is slowing because you told it to. You practiced that, one step at a time, for an hour.
+
+I am here. I am grounded. Every step brings me back.
+
+Take three more breaths on the count. Then let the counting go, and just walk.
+
+That's hikingIQ. Heel, toe. Three in, four out. Bring it to your next hike, and the one after that.
+
+Hike again with us. Sports Tech West. I'm Rashad West.

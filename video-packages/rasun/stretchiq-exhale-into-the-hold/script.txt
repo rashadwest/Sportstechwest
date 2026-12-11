@@ -1,0 +1,77 @@
+# stretchIQ: Exhale Into the Hold (1-hour guided stretch)
+# Spoken words only. Blank line = next cue.
+# Read with about 5 seconds between lines.
+# The builder inserts music holds so the session hits duration_seconds.
+# Do not write [quiet N], [ride N], [walk N], [hike N], or [run N].
+# Identical cues reuse one voice take. ## = YouTube chapter (not spoken).
+
+## Warm-up
+This is stretchIQ. One hour. Soft stretch. Steady breath.
+
+Find a place you can stretch without forcing it.
+
+Keep one ear open to your body. Ease off if anything sharp shows up.
+
+The whole idea is simple.
+
+In for three. Out for four.
+
+In soft. Out long. The exhale opens the hold.
+
+Start easy. No deep stretch yet.
+
+In for three. Out for four.
+
+Let your shoulders drop away from your ears.
+
+I soften on the exhale.
+
+## Build
+Pick one stretch you know.
+
+Settle into it. Do not bounce.
+
+In for three. Out for four.
+
+On the out breath, ease one percent deeper. No more.
+
+If the stretch fights you, back off a little.
+
+In for three. Out for four.
+
+I lengthen when I empty.
+
+## Hold
+Find a second stretch. Same rule.
+
+In for three. Out for four.
+
+Keep the face soft. Jaw loose. Eyes soft.
+
+Breath leads. Stretch follows.
+
+In for three. Out for four.
+
+I am patient with this body.
+
+## Cruise
+In for three. Out for four.
+
+Notice the floor under you. The air on your skin.
+
+In for three. Out for four.
+
+I finish what I start.
+
+## Cool-down
+Ease out of the stretch. Slow.
+
+In for three. Out for four.
+
+Let the counting go. Sit or stand soft for a moment.
+
+That's stretchIQ. Exhale into the hold.
+
+Take it into your next session.
+
+Stretch again with us. Sports Tech West. I'm Rashad West.

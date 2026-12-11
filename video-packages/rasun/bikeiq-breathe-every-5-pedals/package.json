@@ -1,0 +1,36 @@
+{
+  "slug": "bikeiq-breathe-every-5-pedals",
+  "title": "bikeIQ: Breathe Every 5 Pedals (1 hour guided ride)",
+  "format": "iq-narration",
+  "voiceover": "video-packages/rasun/bikeiq-breathe-every-5-pedals/voiceover.m4a",
+  "duration_seconds": 3600,
+  "music": "output/music/background-manifestation-60min/track-a.mp3",
+  "music_volume": 0.28,
+  "contains_synthetic_media": false,
+  "source_post": "",
+  "post_url": "",
+  "visual": "",
+  "drafted_by": "claude-code",
+  "approved": true,
+  "publish_date": "2026-11-24",
+  "prior_youtube_video_id": "NgGqTkSKj18",
+  "youtube_video_id": "c8c9sGDgZQQ",
+  "card": {
+    "theme": "night",
+    "motif": "rings",
+    "silhouette": "cyclist",
+    "kicker": "bikeIQ  \u00b7  1 HOUR GUIDED RIDE",
+    "line1": "BREATHE EVERY",
+    "line2": "5 PEDALS",
+    "sub": [
+      "In for 5 pedals. Out for 5 pedals."
+    ],
+    "thumb": [
+      "BREATHE",
+      "EVERY",
+      "5 PEDALS"
+    ]
+  },
+  "notes": "Real-voice 60:00 loop-vo-every-7s. prior_youtube_video_id=NgGqTkSKj18 (Nov 25 shredded unlisted). Older private draft dT2uzEB-ED0 left alone.",
+  "uploaded_at": "2026-12-04T16:06:38-05:00"
+}

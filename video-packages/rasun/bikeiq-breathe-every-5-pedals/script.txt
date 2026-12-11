@@ -1,0 +1,209 @@
+# bikeIQ: Breathe Every 5 Pedals (1-hour guided ride)
+# Spoken words only. Blank line = next cue.
+# Read with about 5 seconds between lines.
+# The builder inserts music holds so the session hits duration_seconds.
+# Do not write [quiet N], [ride N], [walk N], [hike N], or [run N].
+# Identical cues reuse one voice take. ## = YouTube chapter (not spoken).
+
+## Warm-up
+This is bikeIQ. One hour. One rhythm.
+
+Breathe every five pedals.
+
+Ride somewhere safe for this.
+
+An indoor trainer, a bike path, or a quiet road.
+
+Keep one ear open to the world around you.
+
+Your legs already keep time.
+
+We're going to let your breathing ride on that time.
+
+Count one pedal every time your right foot reaches the bottom.
+
+Right foot down. One.
+
+In for five. Out for five.
+
+That's it. That's the whole session.
+
+Start easy. No pushing yet.
+
+Just find the bottom of each right pedal and start counting.
+
+Now add the breath.
+
+In for five. Out for five.
+
+In through the nose if you can.
+
+Out through the mouth, slow and long.
+
+If five feels short, your cadence is quick.
+
+If five feels long, your cadence is slow.
+
+Either way, the pedals set the pace, not the clock.
+
+Take the next ten breaths on your own.
+
+Count the pedals. Let the breath follow.
+
+Good. Notice what happened.
+
+Your mind had one job, and the noise got quieter.
+
+I breathe on rhythm. I ride on rhythm.
+
+Relax your hands on the bars.
+
+Drop your shoulders away from your ears.
+
+Your breath is the steering wheel for your nervous system.
+
+Slow, even breaths tell your body you're safe.
+
+So your legs can work.
+
+In for five. Out for five.
+
+I am steady. Every pedal is a rep. Every breath is a choice.
+
+Check your cadence. Smooth circles, not stomps.
+
+Push through the front, pull through the bottom.
+
+If you lose the count, don't restart the whole ride.
+
+Wait for the next right foot at the bottom.
+
+Pick it back up at one.
+
+That's the skill. Not perfect counting. Coming back.
+
+I come back to the rhythm. Every time.
+
+## Build
+Let's build a little.
+
+Add some pressure to the pedals.
+
+Same cadence. Same breath.
+
+In for five. Out for five.
+
+As the effort rises, the breath wants to rush.
+
+Don't let it.
+
+The pedals stay on beat, so the breath stays on beat.
+
+I control the pace. The pace does not control me.
+
+Make the exhale the strong part.
+
+Push the air out over all five pedals, all the way to the end.
+
+A full exhale makes room for a full inhale.
+
+You don't have to pull air in. Just empty, and let it come back.
+
+I am strong in the middle of the ride. Not just at the start.
+
+Settle your face. Loose jaw. Soft eyes.
+
+Effort lives in the legs, not the face.
+
+In for five. Out for five.
+
+## Climb
+Now picture a climb.
+
+Shift so the pedals get heavier.
+
+Your cadence drops a little.
+
+Let the breath stretch with it.
+
+If five is too long to hold right now, go to four.
+
+In for four. Out for four.
+
+It's still rhythm.
+
+Come back to five when you can.
+
+I can be uncomfortable and still be in control.
+
+Climbs don't get won at the top.
+
+They get won one breath at a time, right here.
+
+In for five. Out for five.
+
+I keep my rhythm when it gets hard.
+
+Crest the hill. Shift back.
+
+Let the pedals spin lighter. Keep the count.
+
+Feel how fast your breath settles when the count is already there.
+
+That's the payoff. You trained it, so it's ready.
+
+I recover on purpose.
+
+## Cruise
+Cruising now. Easy pressure.
+
+In for five. Out for five.
+
+Let the miles pass under you.
+
+This rhythm goes with you.
+
+Off the bike, before a big moment, use the same count.
+
+I trust my breath. I trust my legs.
+
+Notice what's around you.
+
+The road. The air. The sound of the wheels.
+
+Stay with the ride you're in.
+
+I am exactly where I need to be.
+
+One more steady block.
+
+No new instructions. Just the count.
+
+In for five. Out for five.
+
+I finish what I start.
+
+## Cool-down
+Let's bring it down.
+
+Ease off the pressure. Keep spinning light.
+
+Stretch the breath one more time.
+
+In for five. Out for five.
+
+Your heart rate is coming down because you told it to.
+
+That's a skill you just practiced for an hour.
+
+I breathe on rhythm. I ride on rhythm.
+
+Take three more breaths on the count.
+
+Then let the counting go and just ride.
+
+That's bikeIQ. Breathe every five pedals.
+
+Take it on your next ride, and the one after that.
+
+Ride again with us. Sports Tech West. I'm Rashad West.

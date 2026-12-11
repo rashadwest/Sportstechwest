@@ -1,6 +1,6 @@
 ---
 description: Tailwind CSS v4 conventions — prevents agents from using v3 patterns that no longer apply
-globs: **/*.{html,tsx,jsx,ts,js,css,astro,svelte,vue}
+globs: _includes/**/*.html,_layouts/**/*.html,_posts/**/*.html,_data/**/*,*.html,portfolios/**/*.html,contact/**/*.html,_tailwind/**,assets/css/**
 alwaysApply: false
 ---
 

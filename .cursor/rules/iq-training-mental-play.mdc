@@ -1,6 +1,7 @@
 ---
 description: IQ Training (mentalIQ, PlayIQ) — audio framework, scripts, and docs
-alwaysApply: true
+globs: audio-scripts/**,docs/MENTALIQ*,docs/PLAYIQ*,scripts/*mentalIQ*
+alwaysApply: false
 ---
 
 # IQ Training — mentalIQ & PlayIQ (Sportstechwest)

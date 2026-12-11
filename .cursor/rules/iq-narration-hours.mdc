@@ -1,0 +1,35 @@
+---
+description: Real-voice IQ hours — loop body every 7s, outro once at end, never shred VO
+alwaysApply: true
+---
+
+# Real-voice IQ hours (`iq-narration`)
+
+Applies to bikeIQ / hikingIQ / walkingIQ / runningIQ / stretchIQ / swimIQ hours built from Rashad’s continuous VO (`voiceover.m4a`), not RaSun TTS `iq-session` scripts.
+
+## Product layout (locked)
+
+1. **Body** = coaching VO with in-take pauses **clamped to 7s max**.
+2. **Loop the body** through most of 60:00 with a fixed **7s music gap** between loops (`layout=loop-vo-every-7s`).
+3. **Outro once at the end** — the close (“That’s …IQ… Sports Tech West. I’m Rashad West.”) is **not** inside the loop. Split body vs outro; append outro after loops fill the hour.
+4. Music under voice via `music_volume`. Customer-facing name: **Rashad West** / **Sports Tech West** only.
+
+## Hard bans
+
+- Do **not** slice VO into ~28s chunks with multi-minute music beds mid-script (RunningIQ shred failure).
+- Do **not** play the full take once then dump a ~50 min music-only bed.
+- Do **not** repeat the spoken outro every loop.
+- Do **not** upload if narration QA fails (`layout.json`, `assert_narration_work_dir`, dispatcher gate).
+- Do **not** set Public until Rashad has listened. Ship **unlisted** first.
+
+## Agent must
+
+- Build with `python3 scripts/rasun-video.py build --slug <slug> --force`.
+- Confirm `output/audio/rasun-<slug>-narration/layout.json`: `loop-vo-every-7s`, `gap_sec` ≈ 7, `loops` ≥ 2; outro only at end once implemented.
+- Spot-check: words return after each body + 7s; no 3+ min wordless stretch while looping; close only near the end.
+- Redo remaining shredded hours **one episode at a time** after listen-OK (bike → hike → walk…).
+- Leave old broken unlisted/private IDs alone (record on `prior_youtube_video_id`); do not API-flip their privacy.
+
+## Not this rule
+
+Scripted ElevenLabs `iq-session` timing: `.cursor/rules/iq-session-timing.mdc`. mentalIQ: `.cursor/rules/iq-training-mental-play.mdc`. Brand: `.cursor/rules/customer-facing-brand.mdc`.

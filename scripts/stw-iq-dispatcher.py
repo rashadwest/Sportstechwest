@@ -14,8 +14,10 @@ Key behaviors:
 from __future__ import annotations
 
 import argparse
+import atexit
 import csv
 import json
+import os
 import re
 import subprocess
 import sys
@@ -144,7 +146,7 @@ def queue_story_for_date(queue_path: Path, date_iso: str) -> str:
     return ""
 
 
-def resolve_queue_job(job: Dict[str, Any], repo: Path, now: datetime, log_lines: List[str]) -> Dict[str, Any] | None:
+def resolve_queue_job(job: Dict[str, Any], repo: Path, now: datetime, log_lines: List[str], dry_run: bool = False) -> Dict[str, Any] | None:
     queue_csv = Path(str(job.get("queue_csv") or "_data/stw_news_queue.csv"))
     if not queue_csv.is_absolute():
         queue_csv = repo / queue_csv
@@ -152,6 +154,23 @@ def resolve_queue_job(job: Dict[str, Any], repo: Path, now: datetime, log_lines:
     if not story:
         log_lines.append(f"JOB {job.get('id')}: no queue story for {now.date().isoformat()}")
         return None
+
+    # Skip episodes already uploaded (e.g. listen-test private draft before the scheduled slot).
+    record_tmpl = str(job.get("record_video_id_in") or "")
+    if record_tmpl:
+        pkg_path = Path(record_tmpl.format(story=story))
+        if not pkg_path.is_absolute():
+            pkg_path = repo / pkg_path
+        if pkg_path.exists():
+            try:
+                existing_id = str((json.loads(pkg_path.read_text(encoding="utf-8")) or {}).get("youtube_video_id") or "").strip()
+            except Exception:
+                existing_id = ""
+            if existing_id:
+                log_lines.append(
+                    f"JOB {job.get('id')}: already uploaded story '{story}' as {existing_id}; skipping"
+                )
+                return None
 
     story_dir = Path(str(job.get("story_dir") or "shorts-packages/stw-news-2026-01"))
     if not story_dir.is_absolute():
@@ -164,30 +183,113 @@ def resolve_queue_job(job: Dict[str, Any], repo: Path, now: datetime, log_lines:
     metadata_path = Path(metadata_template.format(story=story))
     if not metadata_path.is_absolute():
         metadata_path = repo / metadata_path
-    if not mp4_path.exists():
+    # Package metadata (real-voice hours, rebuild hints).
+    pkg_data: Dict[str, Any] = {}
+    if record_tmpl:
+        _pkg = Path(record_tmpl.format(story=story))
+        if not _pkg.is_absolute():
+            _pkg = repo / _pkg
+        if _pkg.exists():
+            try:
+                pkg_data = json.loads(_pkg.read_text(encoding="utf-8")) or {}
+            except Exception:
+                pkg_data = {}
+
+    voiceover_rel = str(pkg_data.get("voiceover") or "").strip()
+    voiceover_path: Optional[Path] = None
+    if voiceover_rel:
+        for cand in (repo / voiceover_rel.lstrip("/"), story_dir / story / Path(voiceover_rel).name):
+            if cand.exists():
+                voiceover_path = cand
+                break
+
+    build_cmd = job.get("build_if_missing")
+    need_build = bool(build_cmd) and (
+        not mp4_path.exists()
+        or (
+            voiceover_path is not None
+            and (
+                not mp4_path.exists()
+                or voiceover_path.stat().st_mtime > mp4_path.stat().st_mtime
+                or str(pkg_data.get("format") or "") == "iq-narration"
+            )
+        )
+    )
+    # For iq-narration, always rebuild when voiceover exists so stale RaSun hours are replaced.
+    if build_cmd and voiceover_path is not None and str(pkg_data.get("format") or "") == "iq-narration":
+        need_build = True
+
+    if need_build and build_cmd and dry_run:
+        log_lines.append(
+            f"JOB {job.get('id')}: would build/rebuild video with: {str(build_cmd).format(story=story)} --force"
+        )
+    elif need_build and build_cmd:
+        parts = str(build_cmd).format(story=story).split()
+        cmd = [sys.executable, str(repo / parts[0])] + parts[1:]
+        if "--force" not in cmd:
+            cmd.append("--force")
+        log_lines.append(f"JOB {job.get('id')}: building video: {' '.join(cmd)}")
+        proc = subprocess.run(cmd, cwd=str(repo), capture_output=True, text=True)
+        if proc.returncode != 0:
+            log_lines.append(f"JOB {job.get('id')}: build failed rc={proc.returncode}: {(proc.stderr or proc.stdout)[-800:]}")
+    if not mp4_path.exists() and not (dry_run and build_cmd):
         log_lines.append(f"JOB {job.get('id')}: queued story '{story}' missing mp4 {mp4_path}")
         return None
     if not metadata_path.exists():
         log_lines.append(f"JOB {job.get('id')}: queued story '{story}' missing metadata {metadata_path}")
         return None
 
+    thumbnail = ""
+    thumb_template = str(job.get("thumbnail_template") or "")
+    if thumb_template:
+        for candidate in thumb_template.split("|"):
+            tp = Path(candidate.format(story=story))
+            if not tp.is_absolute():
+                tp = repo / tp
+            if tp.exists():
+                thumbnail = str(tp)
+                break
+
     parsed = parse_metadata_file(metadata_path)
+    description = parsed.get("description") or str(job.get("description") or "")
+    # Append YouTube chapters when chapters.txt sits next to youtube.txt (C3).
+    chapters_path = metadata_path.parent / "chapters.txt"
+    if chapters_path.exists():
+        chapters_body = chapters_path.read_text(encoding="utf-8").strip()
+        if chapters_body:
+            if "\nChapters\n" not in description and not description.rstrip().endswith("Chapters"):
+                description = description.rstrip() + "\n\nChapters\n" + chapters_body + "\n"
+            else:
+                description = description.rstrip() + "\n" + chapters_body + "\n"
+            log_lines.append(f"JOB {job.get('id')}: appended chapters from {chapters_path}")
+
+    # Real-voice packages must not get the AI / synthetic label.
+    synthetic = bool(job.get("contains_synthetic_media"))
+    fmt = str(pkg_data.get("format") or "")
+    if fmt == "iq-narration" or voiceover_path is not None:
+        if not bool(pkg_data.get("contains_synthetic_media")):
+            synthetic = False
+            log_lines.append(f"JOB {job.get('id')}: real-voice '{story}' → no --synthetic-media")
+
     return {
         "id": f"{job.get('id')}:{story}",
         "action": "youtube_upload",
         "mp4": str(mp4_path),
         "privacy": str(job.get("privacy") or "unlisted"),
         "title": parsed.get("title") or derive_title_from_filename(mp4_path),
-        "description": parsed.get("description") or str(job.get("description") or ""),
+        "description": description,
         "tags": parsed.get("tags") or job.get("tags") or [],
-        "thumbnail": str(job.get("thumbnail") or ""),
+        "thumbnail": thumbnail or str(job.get("thumbnail") or ""),
+        "story": story,
+        "record_video_id_in": str(job.get("record_video_id_in") or ""),
+        "contains_synthetic_media": synthetic,
     }
 
 
 def run_youtube_upload(job: Dict[str, Any], repo: Path, dry_run: bool, log_lines: List[str], now: datetime) -> int:
     action = str(job.get("action") or "youtube_upload").lower()
-    if action == "stw_news_queue_upload":
-        resolved = resolve_queue_job(job, repo, now, log_lines)
+    if action in ("stw_news_queue_upload", "queue_upload"):
+        resolved = resolve_queue_job(job, repo, now, log_lines, dry_run=dry_run)
         if resolved is None:
             return -2
         job = resolved
@@ -239,11 +341,65 @@ def run_youtube_upload(job: Dict[str, Any], repo: Path, dry_run: bool, log_lines
             thumb_path = repo / thumb_path
         cmd.extend(["--thumbnail", str(thumb_path)])
 
+    if job.get("contains_synthetic_media"):
+        cmd.append("--synthetic-media")
+
+    # Fail-closed: never upload a shredded iq-narration hour (28s VO + multi-minute beds).
+    story = str(job.get("story") or "").strip()
+    if story:
+        narr_work = repo / "output" / "audio" / f"rasun-{story}-narration"
+        pkg_hint = repo / "video-packages" / "rasun" / story / "package.json"
+        is_narration = False
+        if pkg_hint.exists():
+            try:
+                is_narration = str(json.loads(pkg_hint.read_text(encoding="utf-8")).get("format") or "") == "iq-narration"
+            except Exception:
+                is_narration = narr_work.is_dir()
+        elif narr_work.is_dir():
+            is_narration = True
+        if is_narration:
+            try:
+                import importlib.util
+                spec = importlib.util.spec_from_file_location(
+                    "rasun_video", repo / "scripts" / "rasun-video.py"
+                )
+                if spec is None or spec.loader is None:
+                    raise RuntimeError("cannot load rasun-video.py")
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                mod.assert_narration_work_dir(narr_work)
+                log_lines.append(f"JOB {job.get('id')}: narration QA pass ({narr_work.name})")
+            except ValueError as e:
+                log_lines.append(f"JOB {job.get('id')}: narration QA FAIL — refusing upload: {e}")
+                return 1
+            except Exception as e:
+                log_lines.append(f"JOB {job.get('id')}: narration QA error — refusing upload: {e}")
+                return 1
+
     log_lines.append(f"RUN: {' '.join(cmd)}")
     if dry_run:
         return 0
 
-    proc = subprocess.run(cmd, cwd=str(repo))
+    proc = subprocess.run(cmd, cwd=str(repo), capture_output=True, text=True)
+    sys.stdout.write(proc.stdout or "")
+    sys.stderr.write(proc.stderr or "")
+    m = re.search(r"Video ID:\s*(\S+)", proc.stdout or "")
+    if m:
+        log_lines.append(f"JOB {job.get('id')}: uploaded https://youtu.be/{m.group(1)}")
+        record = str(job.get("record_video_id_in") or "")
+        if proc.returncode == 0 and record and job.get("story"):
+            # Write the YouTube ID back into the episode's package.json (if it has one).
+            pkg_path = Path(record.format(story=job["story"]))
+            if not pkg_path.is_absolute():
+                pkg_path = repo / pkg_path
+            if pkg_path.exists():
+                try:
+                    data = json.loads(pkg_path.read_text(encoding="utf-8"))
+                    data["youtube_video_id"] = m.group(1)
+                    data["uploaded_at"] = now.isoformat()
+                    pkg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                except Exception as e:
+                    log_lines.append(f"JOB {job.get('id')}: could not record video id: {e}")
     return int(proc.returncode)
 
 
@@ -278,6 +434,22 @@ def main() -> None:
     log_path = Path(args.log)
     if not log_path.is_absolute():
         log_path = repo / log_path
+
+    # One dispatcher at a time: a RaSun build can outlast the 5-minute trigger interval.
+    lock_path = state_path.parent / "stw-iq-dispatcher.lock"
+    if not args.dry_run:
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+        except FileExistsError:
+            age = datetime.now().timestamp() - lock_path.stat().st_mtime
+            if age < 2 * 3600:
+                print("Another dispatcher run is in progress; exiting.")
+                return
+            lock_path.write_text(str(os.getpid()), encoding="utf-8")  # stale lock
+        atexit.register(lambda: lock_path.unlink(missing_ok=True))
 
     config = load_json(config_path, default={})
     jobs = config.get("jobs") or []
