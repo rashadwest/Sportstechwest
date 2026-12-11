@@ -20,8 +20,8 @@ main_menu:
   - text: "IQ Training"
     url: "https://www.youtube.com/@SportsTechWest/"
 
-  - text: "STW News"
-    url: "https://www.youtube.com/@SportsTechWest/shorts"
+  - text: "Daily Dispatch"
+    url: "https://www.youtube.com/playlist?list=PLe0Js1Ag2W7w"
 
   - text: "Contact"
     url: "/contact"
